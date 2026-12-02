@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>JANSETU - Registration</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 * {
@@ -57,13 +58,12 @@ label {
     margin: 15px 0 7px;
 }
 
-input, select {
+input {
     width: 100%;
     padding: 13px;
     border: 1px solid #ccd5e0;
     border-radius: 7px;
     font-size: 15px;
-    background: white;
 }
 
 .roles {
@@ -85,7 +85,6 @@ input, select {
 
 .role input {
     width: auto;
-    margin-bottom: 8px;
 }
 
 .role.selected {
@@ -106,8 +105,8 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #214d7b;
+button:disabled {
+    opacity: 0.6;
 }
 
 .note {
@@ -115,6 +114,13 @@ button:hover {
     color: #718096;
     margin-top: 15px;
     text-align: center;
+}
+
+#message {
+    margin-top: 18px;
+    text-align: center;
+    font-weight: bold;
+    overflow-wrap: anywhere;
 }
 
 .back {
@@ -125,7 +131,6 @@ button:hover {
     text-decoration: none;
     font-weight: bold;
 }
-
 </style>
 </head>
 
@@ -137,7 +142,9 @@ button:hover {
 
 <p class="tagline">हर संपत्ति का सही साथी।</p>
 
-<h2>अपना अकाउंट बनाएं</h2>
+<h2>अपनी प्रोफाइल पूरी करें</h2>
+
+<p id="userEmail" class="note">लॉगिन की जाँच हो रही है...</p>
 
 <form id="registerForm">
 
@@ -146,52 +153,205 @@ button:hover {
 <div class="roles">
 
 <label class="role selected">
-<input type="radio" name="role" value="Buyer" checked>
-<br>🏡
-<br>खरीदार
+<input type="radio" name="role" value="buyer" checked>
+<br>🏡<br>खरीदार
 </label>
 
 <label class="role">
-<input type="radio" name="role" value="Seller">
-<br>🏠
-<br>विक्रेता
+<input type="radio" name="role" value="seller">
+<br>🏠<br>विक्रेता
 </label>
 
 <label class="role">
-<input type="radio" name="role" value="Dealer">
-<br>🤝
-<br>डीलर
+<input type="radio" name="role" value="dealer">
+<br>🤝<br>डीलर
 </label>
 
 </div>
 
 <label for="name">पूरा नाम *</label>
-<input type="text" id="name" placeholder="अपना नाम लिखें" required>
+<input type="text" id="name"
+placeholder="अपना पूरा नाम लिखें"
+required maxlength="100">
 
 <label for="mobile">मोबाइल नंबर *</label>
-<input type="tel" id="mobile" placeholder="10 अंकों का मोबाइल नंबर"
-pattern="[6-9][0-9]{9}" maxlength="10" required>
-
-<label for="email">ईमेल (वैकल्पिक)</label>
-<input type="email" id="email" placeholder="अपना ईमेल लिखें">
+<input type="tel" id="mobile"
+placeholder="10 अंकों का मोबाइल नंबर"
+pattern="[6-9][0-9]{9}"
+maxlength="10" required>
 
 <label for="city">शहर / जिला *</label>
-<input type="text" id="city" placeholder="जैसे फर्रुखाबाद" required>
+<input type="text" id="city"
+placeholder="जैसे फर्रुखाबाद"
+required maxlength="100">
 
-<label for="state">राज्य *</label>
-<select id="state" required>
-<option value="">राज्य चुनें</option>
-<option>उत्तर प्रदेश</option>
-<option>बिहार</option>
-<option>दिल्ली</option>
-<option>मध्य प्रदेश</option>
-<option>राजस्थान</option>
-<option>हरियाणा</option>
-<option>उत्तराखंड</option>
-<option>अन्य</option>
-</select>
+<button type="submit" id="saveBtn">
+प्रोफाइल सेव करें
+</button>
 
-<button type="submit">रजिस्ट्रेशन करें</button>
+<p id="message"></p>
 
 <p class="note">
-रजिस्ट्रेशन की वास्तविक
+मोबाइल नंबर दर्ज करने से उसका OTP सत्यापन नहीं होता।
+</p>
+
+</form>
+
+<a href="index.html" class="back">होम पेज पर वापस जाएँ</a>
+
+</div>
+
+<script>
+
+const SUPABASE_URL =
+'https://mvxqjhaiqgvbllljkgso.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+'sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z';
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+
+let currentUser = null;
+
+async function checkLogin() {
+
+    const { data, error } =
+    await supabaseClient.auth.getUser();
+
+    if (error || !data.user) {
+        document.getElementById("userEmail").textContent =
+        "कृपया पहले Google से लॉगिन करें।";
+
+        document.getElementById("saveBtn").disabled = true;
+        return;
+    }
+
+    currentUser = data.user;
+
+    document.getElementById("userEmail").textContent =
+    "लॉगिन ईमेल: " + (currentUser.email || "");
+
+    const { data: profile, error: profileError } =
+    await supabaseClient
+    .from("profiles")
+    .select("full_name, phone, city, roles")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
+    if (profileError) {
+        document.getElementById("message").textContent =
+        "प्रोफाइल पढ़ने में समस्या: " + profileError.message;
+        return;
+    }
+
+    if (profile) {
+        document.getElementById("name").value =
+        profile.full_name || "";
+
+        document.getElementById("mobile").value =
+        profile.phone || "";
+
+        document.getElementById("city").value =
+        profile.city || "";
+
+        const savedRole =
+        Array.isArray(profile.roles) ? profile.roles[0] : "buyer";
+
+        const roleInput =
+        document.querySelector(
+        'input[name="role"][value="' + savedRole + '"]'
+        );
+
+        if (roleInput) {
+            roleInput.checked = true;
+        }
+
+        updateRoles();
+    }
+}
+
+function updateRoles() {
+
+    document.querySelectorAll(".role").forEach(function(item) {
+        item.classList.toggle(
+            "selected",
+            item.querySelector("input").checked
+        );
+    });
+}
+
+document.querySelectorAll('input[name="role"]')
+.forEach(function(input) {
+    input.addEventListener("change", updateRoles);
+});
+
+document.getElementById("registerForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    if (!currentUser) {
+        alert("पहले Google Login करें।");
+        return;
+    }
+
+    const name =
+    document.getElementById("name").value.trim();
+
+    const phone =
+    document.getElementById("mobile").value.trim();
+
+    const city =
+    document.getElementById("city").value.trim();
+
+    const role =
+    document.querySelector('input[name="role"]:checked').value;
+
+    const saveBtn =
+    document.getElementById("saveBtn");
+
+    const message =
+    document.getElementById("message");
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "सेव हो रहा है...";
+    message.textContent = "";
+
+    const profileData = {
+        id: currentUser.id,
+        full_name: name,
+        phone: phone,
+        city: city,
+        roles: [role],
+        updated_at: new Date().toISOString()
+    };
+
+    const { error } = await supabaseClient
+    .from("profiles")
+    .upsert(profileData, { onConflict: "id" });
+
+    saveBtn.disabled = false;
+    saveBtn.textContent = "प्रोफाइल सेव करें";
+
+    if (error) {
+        message.style.color = "red";
+        message.textContent =
+        "सेव करने में समस्या: " + error.message;
+        return;
+    }
+
+    message.style.color = "green";
+    message.textContent =
+    "बधाई हो! आपकी JANSETU प्रोफाइल सफलतापूर्वक सेव हो गई।";
+
+});
+
+checkLogin();
+
+</script>
+
+</body>
+</html>
