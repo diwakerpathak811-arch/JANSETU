@@ -257,8 +257,12 @@ async function checkLogin() {
         document.getElementById("city").value =
         profile.city || "";
 
-        const savedRole =
-        Array.isArray(profile.roles) ? profile.roles[0] : "buyer";
+   const requestedRole = new URLSearchParams(window.location.search).get("role");
+
+const savedRole = ["buyer", "seller", "dealer"].includes(requestedRole)
+    ? requestedRole
+    : (Array.isArray(profile.roles) ? profile.roles[0] : "buyer"); 
+    
 
         const roleInput =
         document.querySelector(
@@ -282,8 +286,22 @@ function updateRoles() {
         );
     });
 }
+function selectRoleFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    const role = params.get("role");
 
-document.querySelectorAll('input[name="role"]')
+    if (["buyer", "seller", "dealer"].includes(role)) {
+        const input = document.querySelector(
+            'input[name="role"][value="' + role + '"]'
+        );
+
+        if (input) {
+            input.checked = true;
+            updateRoles();
+        }
+    }
+}
+document.querySelectorAll('input[name="role"]')j
 .forEach(function(input) {
     input.addEventListener("change", updateRoles);
 });
@@ -348,7 +366,7 @@ document.getElementById("registerForm")
     "बधाई हो! आपकी JANSETU प्रोफाइल सफलतापूर्वक सेव हो गई।";
 
 });
-
+selectRoleFromURL();
 checkLogin();
 
 </script>
