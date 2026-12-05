@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>JANSETU - प्रॉपर्टी जोड़ें</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #f3f6fb;
+  color: #17345c;
+}
+
+.container {
+  max-width: 550px;
+  margin: 20px auto;
+  background: white;
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: 0 3px 15px #0001;
+}
+
+h1, p {
+  text-align: center;
+}
+
+h1 {
+  color: #173d70;
+}
+
+label {
+  display: block;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  margin-top: 7px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 22px;
+  background: #e99020;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+#message {
+  text-align: center;
+  margin-top: 15px;
+  font-weight: bold;
+}
+</style></head><body><div class="container"><h1>JANSETU</h1>
+<p>हर संपत्ति का सही साथी।</p><h2>अपनी प्रॉपर्टी जोड़ें</h2><form id="propertyForm"><label>प्रॉपर्टी का नाम</label>
+<input type="text" id="title" required>
+
+<label>प्रॉपर्टी का प्रकार</label>
+<select id="property_type" required>
+
+<option value="">चुनें</option>
+<option value="मकान">मकान</option>
+<option value="प्लॉट">प्लॉट</option>
+<option value="जमीन">जमीन</option>
+<option value="दुकान">दुकान</option>
+<option value="फ्लैट">फ्लैट</option>
+<option value="अन्य">अन्य</option>
+</select><label>बेचना या किराये पर देना</label>
+<select id="listing_type" required>
+
+<option value="">चुनें</option>
+<option value="sale">बेचना</option>
+<option value="rent">किराये पर देना</option>
+</select><label>कीमत (₹)</label>
+<input type="number" id="price" min="1" required>
+
+<label>शहर</label>
+<input type="text" id="city" required>
+
+<label>पूरा पता / लोकेशन</label>
+<input type="text" id="location" required>
+
+<label>क्षेत्रफल</label>
+<input type="number" id="area" min="1" required>
+
+<label>क्षेत्रफल की इकाई</label>
+<select id="area_unit" required>
+
+<option value="">चुनें</option>
+<option value="वर्ग फुट">वर्ग फुट</option>
+<option value="वर्ग मीटर">वर्ग मीटर</option>
+<option value="बीघा">बीघा</option>
+<option value="एकड़">एकड़</option>
+<option value="हेक्टेयर">हेक्टेयर</option>
+</select><label>प्रॉपर्टी की जानकारी</label>
+
+<textarea id="description" rows="5"></textarea><button type="submit" id="submitBtn">
+प्रॉपर्टी सबमिट करें
+</button></form><div id="message"></div></div><script>
+
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+// यहाँ register.html में इस्तेमाल हुई
+// वही Supabase Publishable Key डालें।
+
+const SUPABASE_KEY =
+'sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z';
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+document.getElementById("propertyForm")
+.addEventListener("submit", async function(e) {
+
+  e.preventDefault();
+
+  const message = document.getElementById("message");
+  const button = document.getElementById("submitBtn");
+
+  button.disabled = true;
+  button.innerText = "सेव हो रहा है...";
+  message.innerText = "";
+
+  try {
+
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("पहले JANSETU में Google से लॉगिन करें।");
+    }
+
+    const property = {
+      owner_id: user.id,
+      title: document.getElementById("title").value.trim(),
+      description: document.getElementById("description").value.trim(),
+      property_type: document.getElementById("property_type").value,
+      listing_type: document.getElementById("listing_type").value,
+      price: Number(document.getElementById("price").value),
+      city: document.getElementById("city").value.trim(),
+      location: document.getElementById("location").value.trim(),
+      area: Number(document.getElementById("area").value),
+      area_unit: document.getElementById("area_unit").value
+    };
+
+    const { error } = await db
+      .from("properties")
+      .insert(property);
+
+    if (error) throw error;
+
+    message.style.color = "green";
+    message.innerText =
+      "बधाई हो! आपकी प्रॉपर्टी JANSETU पर सेव हो गई है।";
+
+    document.getElementById("propertyForm").reset();
+
+  } catch(error) {
+
+    message.style.color = "red";
+    message.innerText = error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.innerText = "प्रॉपर्टी सबमिट करें";
+
+  }
+
+});
+
+</script></body>
+</html>
