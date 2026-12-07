@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>JANSETU - उपलब्ध प्रॉपर्टीज</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #f3f6fb;
+  color: #17345c;
+}
+
+header {
+  text-align: center;
+  padding: 20px;
+  background: #173d70;
+  color: white;
+  border-radius: 12px;
+}
+
+header h1 {
+  margin: 5px;
+}
+
+header p {
+  margin-bottom: 12px;
+}
+
+header a {
+  display: inline-block;
+  background: #e99020;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+
+h2 {
+  text-align: center;
+  margin-top: 25px;
+}
+
+#message {
+  text-align: center;
+  margin: 20px;
+  font-weight: bold;
+}
+
+#propertyList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  max-width: 1100px;
+  margin: auto;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px #0001;
+}
+
+.card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+}
+
+.cardContent {
+  padding: 16px;
+}
+
+.card h3 {
+  margin-top: 0;
+  color: #173d70;
+}
+
+.price {
+  color: #e99020;
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.card p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.noPhoto {
+  height: 210px;
+  background: #e8edf5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #555;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>JANSETU</h1>
+  <p>हर संपत्ति का सही साथी।</p>
+  <a href="property.html">अपनी प्रॉपर्टी जोड़ें</a>
+</header>
+
+<h2>JANSETU पर उपलब्ध प्रॉपर्टीज</h2>
+
+<div id="message">प्रॉपर्टीज लोड हो रही हैं...</div>
+
+<div id="propertyList"></div>
+
+<footer>
+  JANSETU © 2026
+</footer>
+
+<script>
+
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const propertyList = document.getElementById("propertyList");
+const message = document.getElementById("message");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, function(char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+
+function getImages(value) {
+  if (!value) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+
+    if (Array.isArray(parsed)) return parsed;
+    if (typeof parsed === "string") return [parsed];
+
+    return [];
+  } catch {
+    return [value];
+  }
+}
+
+function formatPrice(price) {
+  return Number(price).toLocaleString("en-IN");
+}
+
+function showProperties(properties) {
+
+  propertyList.innerHTML = "";
+
+  if (!properties || properties.length === 0) {
+    message.innerText =
+      "अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
+    return;
+  }
+
+  message.innerText =
+    "कुल " + properties.length + " प्रॉपर्टीज मिलीं।";
+
+  properties.forEach(property => {
+
+    const images = getImages(property.image_urls);
+
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const imageArea = document.createElement("div");
+
+    if (images.length > 0) {
+
+      const img = document.createElement("img");
+
+      img.src = images[0];
+      img.alt = property.title || "प्रॉपर्टी की फोटो";
+      img.loading = "lazy";
+
+      img.onerror = function() {
+        imageArea.innerHTML =
+          '<div class="noPhoto">फोटो उपलब्ध नहीं है</div>';
+      };
+
+      imageArea.appendChild(img);
+
+    } else {
+
+      imageArea.innerHTML =
+        '<div class="noPhoto">फोटो उपलब्ध नहीं है</div>';
+    }
+
+    const content = document.createElement("div");
+    content.className = "cardContent";
+
+    content.innerHTML = `
+      <h3>${escapeHTML(property.title)}</h3>
+
+      <div class="price">
+        ₹${formatPrice(property.price)}
+      </div>
+
+      <p>
+        <b>प्रकार:</b>
+        ${escapeHTML(property.property_type)}
+      </p>
+
+      <p>
+        <b>लोकेशन:</b>
+        ${escapeHTML(property.location)},
+        ${escapeHTML(property.city)}
+      </p>
+
+      <p>
+        <b>क्षेत्रफल:</b>
+        ${escapeHTML(property.area)}
+        ${escapeHTML(property.area_unit)}
+      </p>
+
+      <p>
+        <b>जानकारी:</b>
+        ${escapeHTML(property.description || "जानकारी उपलब्ध नहीं")}
+      </p>
+
+      <p>
+        <b>लिस्टिंग:</b>
+        ${property.listing_type === "rent" ? "किराये पर" : "बेचने के लिए"}
+      </p>
+    `;
+
+    card.appendChild(imageArea);
+    card.appendChild(content);
+
+    propertyList.appendChild(card);
+
+  });
+}
+
+async function loadProperties() {
+
+  try {
+
+    const { data, error } = await db
+      .from("properties")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    showProperties(data);
+
+  } catch(error) {
+
+    message.style.color = "red";
+
+    message.innerText =
+      "प्रॉपर्टीज लोड नहीं हो सकीं: " + error.message;
+
+  }
+}
+
+loadProperties();
+
+</script>
+
+</body>
+</html>
