@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -89,6 +88,19 @@ button:disabled {
   object-fit: cover;
   border-radius: 8px;
 }
+
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: normal;
+  line-height: 1.5;
+}
+
+.consent input {
+  width: auto;
+  margin-top: 3px;
+}
 </style>
 </head>
 
@@ -97,7 +109,6 @@ button:disabled {
 <div class="container">
 
 <h1>JANSETU</h1>
-
 <p>हर संपत्ति का सही साथी।</p>
 
 <h2>अपनी प्रॉपर्टी जोड़ें</h2>
@@ -108,7 +119,6 @@ button:disabled {
 <input type="text" id="title" required>
 
 <label>प्रॉपर्टी का प्रकार</label>
-
 <select id="property_type" required>
 <option value="">चुनें</option>
 <option value="मकान">मकान</option>
@@ -120,7 +130,6 @@ button:disabled {
 </select>
 
 <label>बेचना या किराये पर देना</label>
-
 <select id="listing_type" required>
 <option value="">चुनें</option>
 <option value="sale">बेचना</option>
@@ -140,7 +149,6 @@ button:disabled {
 <input type="number" id="area" min="1" required>
 
 <label>क्षेत्रफल की इकाई</label>
-
 <select id="area_unit" required>
 <option value="">चुनें</option>
 <option value="वर्ग फुट">वर्ग फुट</option>
@@ -152,6 +160,37 @@ button:disabled {
 
 <label>प्रॉपर्टी की जानकारी</label>
 <textarea id="description" rows="5"></textarea>
+
+<hr>
+
+<h3>मालिक की जानकारी</h3>
+
+<label>मालिक का नाम</label>
+<input
+type="text"
+id="contact_name"
+placeholder="मालिक का पूरा नाम"
+required
+>
+
+<label>मालिक का मोबाइल नंबर</label>
+<input
+type="tel"
+id="contact_phone"
+placeholder="10 अंकों का मोबाइल नंबर"
+maxlength="10"
+pattern="[6-9][0-9]{9}"
+required
+>
+
+<label class="consent">
+<input type="checkbox" id="contact_public">
+<span>
+मैं सहमत हूँ कि यह मोबाइल नंबर JANSETU पर प्रॉपर्टी देखने वाले लोगों को दिखाया जा सकता है।
+</span>
+</label>
+
+<hr>
 
 <label>प्रॉपर्टी की फोटो (अधिकतम 5)</label>
 
@@ -185,8 +224,8 @@ const SUPABASE_KEY =
 "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
 
 const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
+SUPABASE_URL,
+SUPABASE_KEY
 );
 
 const form = document.getElementById("propertyForm");
@@ -199,55 +238,56 @@ const MAX_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGES = 5;
 
 const allowedTypes = [
-  "image/jpeg",
-  "image/png",
-  "image/webp"
+"image/jpeg",
+"image/png",
+"image/webp"
 ];
 
 const extensions = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp"
+"image/jpeg": "jpg",
+"image/png": "png",
+"image/webp": "webp"
 };
 
 // फोटो की जाँच और Preview
 
 imageInput.addEventListener("change", function() {
 
-  preview.innerHTML = "";
-  message.innerText = "";
+preview.innerHTML = "";
+message.innerText = "";
 
-  const files = Array.from(imageInput.files);
+const files = Array.from(imageInput.files);
 
-  if (files.length > MAX_IMAGES) {
-    message.style.color = "red";
-    message.innerText = "अधिकतम 5 फोटो ही चुन सकते हैं।";
-    imageInput.value = "";
-    return;
-  }
+if (files.length > MAX_IMAGES) {
+message.style.color = "red";
+message.innerText = "अधिकतम 5 फोटो ही चुन सकते हैं।";
+imageInput.value = "";
+return;
+}
 
-  for (const file of files) {
+for (const file of files) {
 
-    if (!allowedTypes.includes(file.type)) {
-      message.style.color = "red";
-      message.innerText = "केवल JPG, PNG और WebP फोटो चुनें।";
-      imageInput.value = "";
-      preview.innerHTML = "";
-      return;
-    }
+if (!allowedTypes.includes(file.type)) {
+message.style.color = "red";
+message.innerText = "केवल JPG, PNG और WebP फोटो चुनें।";
+imageInput.value = "";
+preview.innerHTML = "";
+return;
+}
 
-    if (file.size > MAX_SIZE) {
-      message.style.color = "red";
-      message.innerText = "हर फोटो अधिकतम 5 MB की होनी चाहिए।";
-      imageInput.value = "";
-      preview.innerHTML = "";
-      return;
-    }
+if (file.size > MAX_SIZE) {
+message.style.color = "red";
+message.innerText = "हर फोटो अधिकतम 5 MB की होनी चाहिए।";
+imageInput.value = "";
+preview.innerHTML = "";
+return;
+}
 
-    const img = document.createElement("img");
-    img.src = URL.createObjectURL(file);
-    preview.appendChild(img);
-  }
+const img = document.createElement("img");
+img.src = URL.createObjectURL(file);
+preview.appendChild(img);
+
+}
 
 });
 
@@ -255,154 +295,222 @@ imageInput.addEventListener("change", function() {
 
 async function uploadImages(files, userId) {
 
-  const imageUrls = [];
+const imageUrls = [];
 
-  for (const file of files) {
+for (const file of files) {
 
-    const filePath =
-      userId + "/" +
-      crypto.randomUUID() + "." +
-      extensions[file.type];
+const filePath =
+userId + "/" +
+crypto.randomUUID() + "." +
+extensions[file.type];
 
-    message.innerText =
-      "फोटो अपलोड हो रही है...";
+message.innerText = "फोटो अपलोड हो रही है...";
 
-    const { error } = await db.storage
-      .from("property-photos")
-      .upload(filePath, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type
-      });
+const { error } = await db.storage
+.from("property-photos")
+.upload(filePath, file, {
+cacheControl: "3600",
+upsert: false,
+contentType: file.type
+});
 
-    if (error) {
-      throw new Error(
-        "फोटो अपलोड नहीं हुई: " + error.message
-      );
-    }
-
-    const { data } = db.storage
-      .from("property-photos")
-      .getPublicUrl(filePath);
-
-    imageUrls.push(data.publicUrl);
-  }
-
-  return imageUrls;
+if (error) {
+throw new Error(
+"फोटो अपलोड नहीं हुई: " + error.message
+);
 }
 
-// प्रॉपर्टी सबमिट करना
+const { data } = db.storage
+.from("property-photos")
+.getPublicUrl(filePath);
+
+imageUrls.push(data.publicUrl);
+
+}
+
+return imageUrls;
+
+}
+
+// प्रॉपर्टी और मालिक का डेटा सेव करना
 
 form.addEventListener("submit", async function(e) {
 
-  e.preventDefault();
+e.preventDefault();
 
-  button.disabled = true;
-  button.innerText = "कृपया इंतजार करें...";
+button.disabled = true;
+button.innerText = "कृपया इंतजार करें...";
 
-  message.style.color = "blue";
-  message.innerText = "जाँच की जा रही है...";
+message.style.color = "blue";
+message.innerText = "जाँच की जा रही है...";
 
-  try {
+let propertySaved = false;
 
-    const {
-      data: { user },
-      error: authError
-    } = await db.auth.getUser();
+try {
 
-    if (authError || !user) {
-      throw new Error(
-        "पहले JANSETU में Google से लॉगिन करें।"
-      );
-    }
+const {
+data: { user },
+error: authError
+} = await db.auth.getUser();
 
-    const files = Array.from(imageInput.files);
+if (authError || !user) {
+throw new Error(
+"पहले JANSETU में Google से लॉगिन करें।"
+);
+}
 
-    if (files.length > MAX_IMAGES) {
-      throw new Error("अधिकतम 5 फोटो चुन सकते हैं।");
-    }
+// मोबाइल नंबर की जाँच
 
-    for (const file of files) {
+const phone = document
+.getElementById("contact_phone")
+.value.trim();
 
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error("फोटो का फॉर्मेट सही नहीं है।");
-      }
+if (!/^[6-9][0-9]{9}$/.test(phone)) {
+throw new Error(
+"कृपया सही 10 अंकों का मोबाइल नंबर डालें।"
+);
+}
 
-      if (file.size > MAX_SIZE) {
-        throw new Error("हर फोटो 5 MB से छोटी होनी चाहिए।");
-      }
-    }
+// फोटो की जाँच
 
-    // फोटो अपलोड
+const files = Array.from(imageInput.files);
 
-    let imageUrls = [];
+if (files.length > MAX_IMAGES) {
+throw new Error("अधिकतम 5 फोटो चुन सकते हैं।");
+}
 
-    if (files.length > 0) {
-      imageUrls = await uploadImages(files, user.id);
-    }
+for (const file of files) {
 
-    // प्रॉपर्टी का डेटा
+if (!allowedTypes.includes(file.type)) {
+throw new Error("फोटो का फॉर्मेट सही नहीं है।");
+}
 
-    const property = {
+if (file.size > MAX_SIZE) {
+throw new Error("हर फोटो 5 MB से छोटी होनी चाहिए।");
+}
 
-      owner_id: user.id,
+}
 
-      title: document.getElementById("title").value.trim(),
+// फोटो अपलोड
 
-      description: document.getElementById("description").value.trim(),
+let imageUrls = [];
 
-      property_type: document.getElementById("property_type").value,
+if (files.length > 0) {
+imageUrls = await uploadImages(files, user.id);
+}
 
-      listing_type: document.getElementById("listing_type").value,
+// प्रॉपर्टी का डेटा
 
-      price: Number(document.getElementById("price").value),
+const property = {
 
-      city: document.getElementById("city").value.trim(),
+owner_id: user.id,
 
-      location: document.getElementById("location").value.trim(),
+title: document.getElementById("title").value.trim(),
 
-      area: Number(document.getElementById("area").value),
+description: document.getElementById("description").value.trim(),
 
-      area_unit: document.getElementById("area_unit").value,
+property_type: document.getElementById("property_type").value,
 
-      image_urls: JSON.stringify(imageUrls)
+listing_type: document.getElementById("listing_type").value,
 
-    };
+price: Number(document.getElementById("price").value),
 
-    message.innerText =
-      "प्रॉपर्टी सेव हो रही है...";
+city: document.getElementById("city").value.trim(),
 
-    const { error } = await db
-      .from("properties")
-      .insert(property);
+location: document.getElementById("location").value.trim(),
 
-    if (error) {
-      throw error;
-    }
+area: Number(document.getElementById("area").value),
 
-    message.style.color = "green";
+area_unit: document.getElementById("area_unit").value,
 
-    message.innerText =
-      "बधाई हो! आपकी प्रॉपर्टी और फोटो JANSETU पर सफलतापूर्वक सेव हो गई हैं।";
+image_urls: JSON.stringify(imageUrls)
 
-    form.reset();
-    preview.innerHTML = "";
+};
 
-  }
+// पहले प्रॉपर्टी सेव होगी
 
-  catch(error) {
+message.innerText = "प्रॉपर्टी सेव हो रही है...";
 
-    message.style.color = "red";
-    message.innerText = error.message;
+const {
+data: savedProperty,
+error: propertyError
+} = await db
+.from("properties")
+.insert(property)
+.select("id")
+.single();
 
-  }
+if (propertyError) {
+throw propertyError;
+}
 
-  finally {
+propertySaved = true;
 
-    button.disabled = false;
-    button.innerText = "प्रॉपर्टी सबमिट करें";
+// अब मालिक का संपर्क सेव होगा
 
-  }
+message.innerText = "मालिक की जानकारी सेव हो रही है...";
+
+const contact = {
+
+property_id: savedProperty.id,
+
+owner_id: user.id,
+
+contact_name: document
+.getElementById("contact_name")
+.value.trim(),
+
+contact_phone: phone,
+
+contact_public: document
+.getElementById("contact_public")
+.checked
+
+};
+
+const { error: contactError } = await db
+.from("property_contacts")
+.insert(contact);
+
+if (contactError) {
+throw new Error(
+"प्रॉपर्टी सेव हो गई है, लेकिन मालिक की जानकारी सेव नहीं हुई: "
++ contactError.message
+);
+}
+
+// सफलता का संदेश
+
+message.style.color = "green";
+
+message.innerText =
+"बधाई हो! आपकी प्रॉपर्टी, फोटो और मालिक की जानकारी JANSETU पर सफलतापूर्वक सेव हो गई हैं।";
+
+form.reset();
+preview.innerHTML = "";
+
+}
+
+catch(error) {
+
+message.style.color = "red";
+
+if (propertySaved) {
+message.innerText =
+"प्रॉपर्टी सेव हो गई है। मालिक की जानकारी सेव करने में समस्या आई: "
++ error.message;
+} else {
+message.innerText = error.message;
+}
+
+}
+
+finally {
+
+button.disabled = false;
+button.innerText = "प्रॉपर्टी सबमिट करें";
+
+}
 
 });
 
