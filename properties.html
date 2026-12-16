@@ -1,178 +1,456 @@
-<!DOCTYPE html><html lang="hi">
+
+<!DOCTYPE html>
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JANSETU - उपलब्ध प्रॉपर्टीज</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
+<title>JANSETU - सभी प्रॉपर्टीज</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
 *{box-sizing:border-box}
-body{margin:0;padding:16px;font-family:Arial,sans-serif;background:#f3f6fb;color:#17345c}
-header{text-align:center;padding:20px;background:#173d70;color:white;border-radius:12px}
-header h1{margin:5px}
-header a{display:inline-block;background:#e99020;color:white;padding:10px 18px;border-radius:7px;text-decoration:none}
-h2{text-align:center;margin-top:25px}
-#message{text-align:center;margin:20px;font-weight:bold}
-#propertyList{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:1100px;margin:auto}
-.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px #0001}
-.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;padding:5px}
-.gallery img{width:100%;height:150px;object-fit:cover;border-radius:6px;cursor:pointer}
-.gallery img:first-child{grid-column:span 2;height:220px}
-.cardContent{padding:16px}
-.card h3{margin-top:0;color:#173d70}
-.price{color:#e99020;font-size:21px;font-weight:bold}
-.card p{line-height:1.5;overflow-wrap:anywhere}
-.noPhoto{height:210px;background:#e8edf5;display:flex;justify-content:center;align-items:center;color:#555}
-footer{text-align:center;padding:25px;margin-top:30px}
-#viewer{display:none;position:fixed;inset:0;background:#000e;z-index:9999;align-items:center;justify-content:center;padding:15px}
-#viewer img{max-width:90%;max-height:80vh;object-fit:contain}
-#viewer button{position:absolute;background:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;cursor:pointer}
-#closeViewer{top:15px;right:15px}
-#prevImage{left:10px;top:50%}
-#nextImage{right:10px;top:50%}
-#imageCount{position:absolute;bottom:20px;color:white;font-size:16px}
-</style></head><body>
+
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fa;
+ color:#17243a;
+}
+
+header{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:22px 12px;
+}
+
+header h1{
+ margin:0;
+ color:#ffad32;
+ font-size:30px;
+}
+
+header p{margin:8px 0 0}
+
+nav{
+ background:white;
+ padding:14px 5px;
+ text-align:center;
+ box-shadow:0 2px 5px #ddd;
+}
+
+nav a{
+ display:inline-block;
+ color:#123c70;
+ text-decoration:none;
+ font-weight:bold;
+ margin:5px 8px;
+}
+
+h2{
+ text-align:center;
+ color:#153d70;
+ margin-top:25px;
+}
+
+#status{
+ text-align:center;
+ padding:15px;
+ color:#555;
+}
+
+#properties{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+ gap:18px;
+ padding:15px;
+ max-width:1100px;
+ margin:auto;
+}
+
+.card{
+ background:white;
+ border-radius:13px;
+ overflow:hidden;
+ box-shadow:0 3px 12px #0001;
+}
+
+.gallery{
+ display:flex;
+ overflow-x:auto;
+ scroll-snap-type:x mandatory;
+ gap:5px;
+ background:#e8edf4;
+}
+
+.gallery img{
+ flex:0 0 100%;
+ width:100%;
+ height:230px;
+ object-fit:cover;
+ scroll-snap-align:start;
+}
+
+.no-photo{
+ height:210px;
+ display:grid;
+ place-items:center;
+ color:#666;
+}
+
+.details{padding:16px}
+
+.details h3{
+ margin:0 0 10px;
+ color:#153d70;
+ font-size:20px;
+}
+
+.price{
+ color:#e58b12;
+ font-size:23px;
+ font-weight:bold;
+ margin-bottom:12px;
+}
+
+.details p{
+ line-height:1.5;
+ margin:9px 0;
+ overflow-wrap:anywhere;
+}
+
+.contact{
+ border-top:1px solid #ddd;
+ margin-top:14px;
+ padding-top:12px;
+}
+
+.phone{
+ color:#087b42;
+ font-weight:bold;
+}
+
+.photo-note{
+ color:#777;
+ font-size:12px;
+ text-align:center;
+ padding:5px;
+}
+
+footer{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:20px;
+ margin-top:25px;
+}
+</style>
+</head>
+
+<body>
+
 <header>
 <h1>JANSETU</h1>
 <p>हर संपत्ति का सही साथी।</p>
-<a href="property.html">अपनी प्रॉपर्टी जोड़ें</a>
-</header><h2>JANSETU पर उपलब्ध प्रॉपर्टीज</h2>
-<div id="message">प्रॉपर्टीज लोड हो रही हैं...</div>
-<div id="propertyList"></div><div id="viewer">
-<button id="closeViewer">×</button>
-<button id="prevImage">‹</button>
-<img id="largeImage" src="" alt="प्रॉपर्टी की बड़ी फोटो">
-<button id="nextImage">›</button>
-<div id="imageCount"></div>
-</div><footer>JANSETU © 2026</footer><script>
-const SUPABASE_URL="https://mvxqjhaiqgvbllljkgso.supabase.co";
-const SUPABASE_KEY="sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+</header>
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const propertyList=document.getElementById("propertyList");
-const message=document.getElementById("message");
+<nav>
+<a href="index.html">होम</a>
+<a href="property.html">प्रॉपर्टी जोड़ें</a>
+<a href="properties.html">सभी प्रॉपर्टीज</a>
+</nav>
 
-function escapeHTML(value){
-return String(value??"").replace(/[&<>"']/g,char=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[char]));
+<h2>🏠 उपलब्ध प्रॉपर्टीज</h2>
+
+<div id="status">प्रॉपर्टीज लोड हो रही हैं...</div>
+<div id="properties"></div>
+
+<footer>
+<p><b>JANSETU</b></p>
+<p>हर संपत्ति का सही साथी।</p>
+<p>Farrukhabad | Fatehgarh | Uttar Pradesh</p>
+</footer>
+
+<script>
+
+// SUPABASE CONNECTION
+
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const db = supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_ANON_KEY
+);
+
+// SAFE TEXT
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[c]);
 }
 
-function getImages(value){
-if(!value)return [];
-if(Array.isArray(value))return value.filter(x=>typeof x==="string"&&x.trim());
-try{
-const parsed=JSON.parse(value);
-if(Array.isArray(parsed))return parsed.filter(x=>typeof x==="string"&&x.trim());
-if(typeof parsed==="string")return [parsed];
-}catch{}
-return typeof value==="string"?[value]:[];
+// PHOTO LIST
+
+function getPhotos(value){
+
+ if(!value) return [];
+
+ try{
+  const data = typeof value === "string"
+   ? JSON.parse(value)
+   : value;
+
+  if(Array.isArray(data)){
+   return data;
+  }
+
+  return [];
+ }catch(error){
+  return [];
+ }
 }
 
-function formatPrice(price){
-return Number(price||0).toLocaleString("en-IN");
+// VALID PHOTO URL
+
+function validPhoto(url){
+
+ try{
+  const u = new URL(url);
+
+  return (
+   u.protocol === "https:" ||
+   u.protocol === "http:"
+  );
+
+ }catch(error){
+  return false;
+ }
 }
 
-let currentImages=[];
-let currentIndex=0;
-
-function openViewer(images,index){
-currentImages=images;
-currentIndex=index;
-updateViewer();
-document.getElementById("viewer").style.display="flex";
-}
-
-function updateViewer(){
-document.getElementById("largeImage").src=currentImages[currentIndex];
-document.getElementById("imageCount").innerText=
-(currentIndex+1)+" / "+currentImages.length;
-}
-
-document.getElementById("closeViewer").onclick=()=>{
-document.getElementById("viewer").style.display="none";
-};
-
-document.getElementById("prevImage").onclick=()=>{
-currentIndex=(currentIndex-1+currentImages.length)%currentImages.length;
-updateViewer();
-};
-
-document.getElementById("nextImage").onclick=()=>{
-currentIndex=(currentIndex+1)%currentImages.length;
-updateViewer();
-};
-
-document.getElementById("viewer").onclick=e=>{
-if(e.target.id==="viewer"){
-document.getElementById("viewer").style.display="none";
-}
-};
-
-function showProperties(properties){
-propertyList.innerHTML="";
-
-if(!properties||properties.length===0){
-message.innerText="अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
-return;
-}
-
-message.innerText="कुल "+properties.length+" प्रॉपर्टीज मिलीं।";
-
-properties.forEach(property=>{
-const images=getImages(property.image_urls);
-const card=document.createElement("div");
-card.className="card";
-
-const gallery=document.createElement("div");
-gallery.className="gallery";
-
-if(images.length){
-images.forEach((url,index)=>{
-const img=document.createElement("img");
-img.src=url;
-img.alt=(property.title||"प्रॉपर्टी")+" की फोटो "+(index+1);
-img.loading="lazy";
-img.onclick=()=>openViewer(images,index);
-img.onerror=()=>img.style.display="none";
-gallery.appendChild(img);
-});
-}else{
-gallery.innerHTML='<div class="noPhoto">फोटो उपलब्ध नहीं है</div>';
-}
-
-const content=document.createElement("div");
-content.className="cardContent";
-
-content.innerHTML=`
-<h3>${escapeHTML(property.title)}</h3>
-<div class="price">₹${formatPrice(property.price)}</div>
-<p><b>प्रकार:</b> ${escapeHTML(property.property_type)}</p>
-<p><b>लोकेशन:</b> ${escapeHTML(property.location)}, ${escapeHTML(property.city)}</p>
-<p><b>क्षेत्रफल:</b> ${escapeHTML(property.area)} ${escapeHTML(property.area_unit)}</p>
-<p><b>जानकारी:</b> ${escapeHTML(property.description||"जानकारी उपलब्ध नहीं")}</p>
-<p><b>लिस्टिंग:</b> ${property.listing_type==="rent"?"किराये पर":"बेचने के लिए"}</p>
-`;
-
-card.appendChild(gallery);
-card.appendChild(content);
-propertyList.appendChild(card);
-});
-}
+// LOAD ALL PROPERTIES
 
 async function loadProperties(){
-try{
-const {data,error}=await db
-.from("properties")
-.select("*")
-.order("created_at",{ascending:false});
 
-if(error)throw error;
-showProperties(data);
-}catch(error){
-message.style.color="red";
-message.innerText="प्रॉपर्टीज लोड नहीं हो सकीं: "+error.message;
+ const status =
+ document.getElementById("status");
+
+ const container =
+ document.getElementById("properties");
+
+ status.textContent = "प्रॉपर्टीज लोड हो रही हैं...";
+ container.innerHTML = "";
+
+ try{
+
+  const [propertyResult,contactResult] =
+  await Promise.all([
+
+   db.from("properties")
+   .select("*")
+   .order("created_at",{ascending:false}),
+
+   db.from("public_property_contacts")
+   .select("property_id,contact_name,contact_phone")
+
+  ]);
+
+  if(propertyResult.error){
+   throw propertyResult.error;
+  }
+
+  if(contactResult.error){
+   throw contactResult.error;
+  }
+
+  const properties =
+  propertyResult.data || [];
+
+  const contacts =
+  contactResult.data || [];
+
+  // CONTACT MAP
+
+  const contactMap = Object.create(null);
+
+  contacts.forEach(contact=>{
+
+   contactMap[contact.property_id] = contact;
+
+  });
+
+  if(properties.length === 0){
+
+   status.textContent =
+   "अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
+
+   return;
+  }
+
+  status.textContent =
+  properties.length +
+  " प्रॉपर्टीज उपलब्ध हैं।";
+
+  container.innerHTML =
+  properties.map(p=>{
+
+   const contact = contactMap[p.id];
+
+   // PHOTOS
+
+   const photos = getPhotos(p.image_urls)
+   .filter(validPhoto)
+   .slice(0,5);
+
+   let galleryHTML = "";
+
+   if(photos.length > 0){
+
+    galleryHTML = `
+    <div class="gallery">
+    ${photos.map(photo=>`
+     <img
+      src="${safe(photo)}"
+      alt="JANSETU Property Photo"
+      loading="lazy"
+     >
+    `).join("")}
+    </div>
+    <div class="photo-note">
+    ${photos.length} फोटो उपलब्ध
+    </div>
+    `;
+
+   }else{
+
+    galleryHTML = `
+    <div class="no-photo">
+    प्रॉपर्टी की फोटो उपलब्ध नहीं
+    </div>
+    `;
+
+   }
+
+   // OWNER NAME
+
+   const ownerName =
+   contact && contact.contact_name
+   ? safe(contact.contact_name)
+   : "जानकारी उपलब्ध नहीं";
+
+   // PHONE - ONLY IF CONSENT IS TRUE
+   // View already hides the number when consent is false.
+
+   const phoneHTML =
+   contact && contact.contact_phone
+   ? `
+    <p class="phone">
+    📞 मोबाइल: ${safe(contact.contact_phone)}
+    </p>
+   `
+   : `
+    <p>
+    🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।
+    </p>
+   `;
+
+   // LISTING TYPE
+
+   const listingType =
+   p.listing_type === "sale"
+   ? "बेचने के लिए"
+   : p.listing_type === "rent"
+   ? "किराये के लिए"
+   : safe(p.listing_type);
+
+   return `
+
+   <div class="card">
+
+    ${galleryHTML}
+
+    <div class="details">
+
+     <h3>${safe(p.title)}</h3>
+
+     <div class="price">
+     ₹${Number(p.price || 0).toLocaleString("en-IN")}
+     </div>
+
+     <p>
+     🏠 प्रकार:
+     ${safe(p.property_type)}
+     </p>
+
+     <p>
+     📍 शहर:
+     ${safe(p.city)}
+     </p>
+
+     <p>
+     📌 जगह:
+     ${safe(p.location)}
+     </p>
+
+     <p>
+     📐 क्षेत्रफल:
+     ${safe(p.area)}
+     ${safe(p.area_unit)}
+     </p>
+
+     <p>
+     📋 स्थिति:
+     ${listingType}
+     </p>
+
+     <p>
+     📝 विवरण:
+     ${safe(p.description)}
+     </p>
+
+     <div class="contact">
+
+      <p>
+      👤 मालिक:
+      ${ownerName}
+      </p>
+
+      ${phoneHTML}
+
+     </div>
+
+    </div>
+   </div>
+
+   `;
+
+  }).join("");
+
+ }catch(error){
+
+  console.error("JANSETU ERROR:",error);
+
+  status.textContent =
+  "प्रॉपर्टीज लोड नहीं हो पाईं। कृपया Supabase कनेक्शन और सेटिंग जाँचें।";
+
+ }
+
 }
-}
+
+// START
 
 loadProperties();
-</script></body>
+
+</script>
+
+</body>
 </html>
