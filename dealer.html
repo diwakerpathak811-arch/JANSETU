@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JANSETU - Dealer Profile</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fa;
+ color:#17243a;
+}
+
+header{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:22px 12px;
+}
+
+header h1{
+ margin:0;
+ color:#ffad32;
+ font-size:30px;
+}
+
+header p{margin:8px 0 0}
+
+nav{
+ background:white;
+ padding:14px;
+ text-align:center;
+}
+
+nav a{
+ color:#123c70;
+ text-decoration:none;
+ font-weight:bold;
+ margin:8px;
+}
+
+h2{
+ text-align:center;
+ color:#153d70;
+}
+
+#status{
+ text-align:center;
+ padding:15px;
+}
+
+.container{
+ max-width:900px;
+ margin:20px auto;
+ padding:12px;
+}
+
+.dealer-card,.property-card{
+ background:white;
+ border-radius:13px;
+ padding:20px;
+ margin-bottom:18px;
+ box-shadow:0 3px 12px #0001;
+}
+
+.dealer-card h2{
+ color:#153d70;
+ margin-top:5px;
+}
+
+.city{
+ color:#68778a;
+}
+
+.phone{
+ color:#087b42;
+ font-weight:bold;
+}
+
+.btn{
+ display:inline-block;
+ background:#102d55;
+ color:white;
+ padding:11px 17px;
+ border-radius:7px;
+ text-decoration:none;
+ margin:6px 5px 0 0;
+}
+
+.whatsapp{
+ background:#168c52;
+}
+
+.property-card img{
+ width:100%;
+ height:210px;
+ object-fit:cover;
+ border-radius:8px;
+ margin-bottom:10px;
+}
+
+.property-card h3{
+ color:#153d70;
+}
+
+.price{
+ color:#e58b12;
+ font-size:21px;
+ font-weight:bold;
+}
+
+footer{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:20px;
+ margin-top:30px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>JANSETU</h1>
+<p>हर संपत्ति का सही साथी।</p>
+</header>
+
+<nav>
+<a href="index.html">होम</a>
+<a href="properties.html">सभी प्रॉपर्टीज</a>
+<a href="property.html">प्रॉपर्टी जोड़ें</a>
+</nav>
+
+<h2>🤝 JANSETU डीलर</h2>
+
+<div id="status">डीलर की जानकारी लोड हो रही है...</div>
+
+<div class="container" id="dealers"></div>
+
+<div class="container">
+<h2 id="propertyHeading" style="display:none">
+डीलर की प्रॉपर्टीज
+</h2>
+<div id="dealerProperties"></div>
+</div>
+
+<footer>
+<p><b>JANSETU</b></p>
+<p>हर संपत्ति का सही साथी।</p>
+<p>Farrukhabad | Fatehgarh | Uttar Pradesh</p>
+</footer>
+
+<script>
+
+// SUPABASE CONNECTION
+
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const db = supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_ANON_KEY
+);
+
+// SAFE TEXT
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ })[c]);
+}
+
+// PHONE LINK
+
+function phoneButtons(phone){
+ if(!phone) return "मोबाइल नंबर उपलब्ध नहीं";
+
+ const number = String(phone).replace(/\D/g,"");
+
+ return `
+ <p class="phone">📞 ${safe(phone)}</p>
+ <a class="btn" href="tel:${safe(number)}">
+ कॉल करें
+ </a>
+ <a class="btn whatsapp"
+ href="https://wa.me/91${safe(number)}"
+ target="_blank" rel="noopener">
+ WhatsApp
+ </a>
+ `;
+}
+
+// LOAD DEALERS
+
+async function loadDealers(){
+
+ const status = document.getElementById("status");
+ const container = document.getElementById("dealers");
+
+ const params = new URLSearchParams(location.search);
+ const dealerId = params.get("id");
+
+ status.textContent = "डीलर लोड हो रहे हैं...";
+
+ try{
+
+  let query = db.from("public_profiles")
+  .select("id,full_name,phone,city,roles");
+
+  if(dealerId){
+   query = query.eq("id",dealerId).maybeSingle();
+  }else{
+   query = query.contains("roles",["dealer"]);
+  }
+
+  const {data,error} = await query;
+
+  if(error) throw error;
+
+  const dealers = dealerId
+   ? (data ? [data] : [])
+   : (data || []);
+
+  if(dealers.length === 0){
+   status.textContent =
+   "अभी कोई डीलर प्रोफाइल उपलब्ध नहीं है।";
+   return;
+  }
+
+  status.textContent =
+  dealers.length + " डीलर उपलब्ध हैं।";
+
+  container.innerHTML = dealers.map(d=>`
+
+   <div class="dealer-card">
+
+    <h2>🤝 ${safe(d.full_name)}</h2>
+
+    <p class="city">
+    📍 शहर: ${safe(d.city)}
+    </p>
+
+    ${phoneButtons(d.phone)}
+
+    ${dealerId ? "" : `
+     <p>
+     <a class="btn"
+     href="dealer.html?id=${encodeURIComponent(d.id)}">
+     पूरी प्रोफाइल देखें
+     </a>
+     </p>
+    `}
+
+   </div>
+
+  `).join("");
+
+  if(dealerId){
+   await loadDealerProperties(dealerId);
+  }
+
+ }catch(error){
+
+  console.error(error);
+
+  status.textContent =
+  "डीलर जानकारी नहीं मिल सकी: " + error.message;
+
+ }
+
+}
+
+// LOAD DEALER PROPERTIES
+
+async function loadDealerProperties(dealerId){
+
+ const heading =
+ document.getElementById("propertyHeading");
+
+ const container =
+ document.getElementById("dealerProperties");
+
+ heading.style.display = "block";
+
+ const {data,error} = await db
+ .from("properties")
+ .select("*")
+ .eq("owner_id",dealerId)
+ .order("created_at",{ascending:false});
+
+ if(error){
+  container.textContent =
+  "प्रॉपर्टीज लोड नहीं हो सकीं: " + error.message;
+  return;
+ }
+
+ if(!data || data.length===0){
+  container.textContent =
+  "इस डीलर की कोई प्रॉपर्टी अभी उपलब्ध नहीं है।";
+  return;
+ }
+
+ container.innerHTML = data.map(p=>{
+
+  let photos = [];
+
+  try{
+   photos = typeof p.image_urls==="string"
+    ? JSON.parse(p.image_urls)
+    : (p.image_urls || []);
+  }catch(e){
+   photos = [];
+  }
+
+  const photo = Array.isArray(photos)
+   ? photos.find(url=>{
+      try{
+       return new URL(url).protocol==="https:";
+      }catch(e){
+       return false;
+      }
+     })
+   : null;
+
+  return `
+
+   <div class="property-card">
+
+    ${photo ? `
+     <img src="${safe(photo)}"
+     alt="Property photo" loading="lazy">
+    ` : ""}
+
+    <h3>${safe(p.title)}</h3>
+
+    <div class="price">
+    ₹${Number(p.price || 0).toLocaleString("en-IN")}
+    </div>
+
+    <p>🏠 ${safe(p.property_type)}</p>
+
+    <p>📍 ${safe(p.city)} - ${safe(p.location)}</p>
+
+    <p>📐 ${safe(p.area)} ${safe(p.area_unit)}</p>
+
+    <p>${safe(p.description)}</p>
+
+   </div>
+
+  `;
+
+ }).join("");
+
+}
+
+// START
+
+loadDealers();
+
+</script>
+
+</body>
+</html>
