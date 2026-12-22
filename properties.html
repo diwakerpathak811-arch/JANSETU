@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JANSETU - सभी प्रॉपर्टीज</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -25,12 +23,7 @@ header{
  padding:22px 12px;
 }
 
-header h1{
- margin:0;
- color:#ffad32;
- font-size:30px;
-}
-
+header h1{margin:0;color:#ffad32;font-size:30px}
 header p{margin:8px 0 0}
 
 nav{
@@ -48,17 +41,9 @@ nav a{
  margin:5px 8px;
 }
 
-h2{
- text-align:center;
- color:#153d70;
- margin-top:25px;
-}
+h2{text-align:center;color:#153d70;margin-top:25px}
 
-#status{
- text-align:center;
- padding:15px;
- color:#555;
-}
+#status{text-align:center;padding:15px;color:#555}
 
 #properties{
  display:grid;
@@ -126,16 +111,37 @@ h2{
  padding-top:12px;
 }
 
-.phone{
- color:#087b42;
- font-weight:bold;
-}
+.phone{color:#087b42;font-weight:bold}
 
 .photo-note{
  color:#777;
  font-size:12px;
  text-align:center;
  padding:5px;
+}
+
+.favorite-btn{
+ width:100%;
+ margin-top:15px;
+ padding:12px;
+ border:1px solid #ddd;
+ border-radius:9px;
+ background:#fff;
+ color:#444;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.favorite-btn.active{
+ color:#e32636;
+ background:#fff0f1;
+ border-color:#e32636;
+}
+
+.favorite-btn:disabled{
+ opacity:.6;
+ cursor:wait;
 }
 
 footer{
@@ -159,6 +165,7 @@ footer{
 <a href="index.html">होम</a>
 <a href="property.html">प्रॉपर्टी जोड़ें</a>
 <a href="properties.html">सभी प्रॉपर्टीज</a>
+<a href="dealer.html">डीलर्स</a>
 </nav>
 
 <h2>🏠 उपलब्ध प्रॉपर्टीज</h2>
@@ -187,6 +194,9 @@ const db = supabase.createClient(
  SUPABASE_ANON_KEY
 );
 
+let currentUser = null;
+let favoriteIds = new Set();
+
 // SAFE TEXT
 
 function safe(value){
@@ -202,7 +212,6 @@ function safe(value){
 // PHOTO LIST
 
 function getPhotos(value){
-
  if(!value) return [];
 
  try{
@@ -210,11 +219,7 @@ function getPhotos(value){
    ? JSON.parse(value)
    : value;
 
-  if(Array.isArray(data)){
-   return data;
-  }
-
-  return [];
+  return Array.isArray(data) ? data : [];
  }catch(error){
   return [];
  }
@@ -223,93 +228,179 @@ function getPhotos(value){
 // VALID PHOTO URL
 
 function validPhoto(url){
-
  try{
   const u = new URL(url);
-
-  return (
-   u.protocol === "https:" ||
-   u.protocol === "http:"
-  );
-
+  return u.protocol === "https:" || u.protocol === "http:";
  }catch(error){
   return false;
  }
 }
 
+// LOAD LOGIN AND FAVORITES
+
+async function loadFavorites(){
+
+ const {data,error} = await db.auth.getSession();
+
+ if(error) throw error;
+
+ currentUser = data.session?.user || null;
+ favoriteIds.clear();
+
+ if(!currentUser) return;
+
+ const result = await db
+  .from("favorites")
+  .select("property_id")
+  .eq("user_id",currentUser.id);
+
+ if(result.error) throw result.error;
+
+ (result.data || []).forEach(item=>{
+  favoriteIds.add(String(item.property_id));
+ });
+}
+
+// FAVORITE BUTTON
+
+function favoriteButton(id){
+
+ const active = favoriteIds.has(String(id));
+
+ return `
+ <button
+  class="favorite-btn ${active ? "active" : ""}"
+  data-favorite-id="${safe(id)}"
+  aria-pressed="${active}"
+ >
+ ${active ? "❤️ पसंदीदा में सेव है" : "🤍 पसंदीदा में जोड़ें"}
+ </button>
+ `;
+}
+
+// TOGGLE FAVORITE
+
+async function toggleFavorite(button){
+
+ const id = button.dataset.favoriteId;
+
+ if(!currentUser){
+  alert("कृपया पहले Google से लॉगिन करें।");
+  return;
+ }
+
+ button.disabled = true;
+
+ try{
+
+  if(favoriteIds.has(String(id))){
+
+   const {error} = await db
+    .from("favorites")
+    .delete()
+    .eq("user_id",currentUser.id)
+    .eq("property_id",id);
+
+   if(error) throw error;
+
+   favoriteIds.delete(String(id));
+
+  }else{
+
+   const {error} = await db
+    .from("favorites")
+    .insert({
+     user_id:currentUser.id,
+     property_id:id
+    });
+
+   if(error) throw error;
+
+   favoriteIds.add(String(id));
+  }
+
+  const active = favoriteIds.has(String(id));
+
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+  button.textContent = active
+   ? "❤️ पसंदीदा में सेव है"
+   : "🤍 पसंदीदा में जोड़ें";
+
+ }catch(error){
+
+  console.error("FAVORITE ERROR:",error);
+  alert("पसंदीदा में बदलाव नहीं हो पाया। कृपया दोबारा कोशिश करें।");
+
+ }finally{
+  button.disabled = false;
+ }
+}
+
+// BUTTON CLICK
+
+document.getElementById("properties")
+.addEventListener("click",event=>{
+
+ const button = event.target.closest(".favorite-btn");
+
+ if(button){
+  toggleFavorite(button);
+ }
+});
+
 // LOAD ALL PROPERTIES
 
 async function loadProperties(){
 
- const status =
- document.getElementById("status");
-
- const container =
- document.getElementById("properties");
+ const status = document.getElementById("status");
+ const container = document.getElementById("properties");
 
  status.textContent = "प्रॉपर्टीज लोड हो रही हैं...";
  container.innerHTML = "";
 
  try{
 
+  await loadFavorites();
+
   const [propertyResult,contactResult] =
   await Promise.all([
 
    db.from("properties")
-   .select("*")
-   .order("created_at",{ascending:false}),
+    .select("*")
+    .order("created_at",{ascending:false}),
 
    db.from("public_property_contacts")
-   .select("property_id,contact_name,contact_phone")
+    .select("property_id,contact_name,contact_phone")
 
   ]);
 
-  if(propertyResult.error){
-   throw propertyResult.error;
-  }
+  if(propertyResult.error) throw propertyResult.error;
+  if(contactResult.error) throw contactResult.error;
 
-  if(contactResult.error){
-   throw contactResult.error;
-  }
-
-  const properties =
-  propertyResult.data || [];
-
-  const contacts =
-  contactResult.data || [];
-
-  // CONTACT MAP
+  const properties = propertyResult.data || [];
+  const contacts = contactResult.data || [];
 
   const contactMap = Object.create(null);
 
   contacts.forEach(contact=>{
-
    contactMap[contact.property_id] = contact;
-
   });
 
   if(properties.length === 0){
-
-   status.textContent =
-   "अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
-
+   status.textContent = "अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
    return;
   }
 
-  status.textContent =
-  properties.length +
-  " प्रॉपर्टीज उपलब्ध हैं।";
+  status.textContent = properties.length + " प्रॉपर्टीज उपलब्ध हैं।";
 
-  container.innerHTML =
-  properties.map(p=>{
+  container.innerHTML = properties.map(p=>{
 
    const contact = contactMap[p.id];
 
-   // PHOTOS
-
    const photos = getPhotos(p.image_urls)
-   .filter(validPhoto)
-   .slice(0,5);
+    .filter(validPhoto)
+    .slice(0,5);
 
    let galleryHTML = "";
 
@@ -318,16 +409,12 @@ async function loadProperties(){
     galleryHTML = `
     <div class="gallery">
     ${photos.map(photo=>`
-     <img
-      src="${safe(photo)}"
+     <img src="${safe(photo)}"
       alt="JANSETU Property Photo"
-      loading="lazy"
-     >
+      loading="lazy">
     `).join("")}
     </div>
-    <div class="photo-note">
-    ${photos.length} फोटो उपलब्ध
-    </div>
+    <div class="photo-note">${photos.length} फोटो उपलब्ध</div>
     `;
 
    }else{
@@ -337,40 +424,24 @@ async function loadProperties(){
     प्रॉपर्टी की फोटो उपलब्ध नहीं
     </div>
     `;
-
    }
 
-   // OWNER NAME
-
    const ownerName =
-   contact && contact.contact_name
-   ? safe(contact.contact_name)
-   : "जानकारी उपलब्ध नहीं";
-
-   // PHONE - ONLY IF CONSENT IS TRUE
-   // View already hides the number when consent is false.
+    contact && contact.contact_name
+    ? safe(contact.contact_name)
+    : "जानकारी उपलब्ध नहीं";
 
    const phoneHTML =
-   contact && contact.contact_phone
-   ? `
-    <p class="phone">
-    📞 मोबाइल: ${safe(contact.contact_phone)}
-    </p>
-   `
-   : `
-    <p>
-    🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।
-    </p>
-   `;
-
-   // LISTING TYPE
+    contact && contact.contact_phone
+    ? `<p class="phone">📞 मोबाइल: ${safe(contact.contact_phone)}</p>`
+    : `<p>🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।</p>`;
 
    const listingType =
-   p.listing_type === "sale"
-   ? "बेचने के लिए"
-   : p.listing_type === "rent"
-   ? "किराये के लिए"
-   : safe(p.listing_type);
+    p.listing_type === "sale"
+    ? "बेचने के लिए"
+    : p.listing_type === "rent"
+    ? "किराये के लिए"
+    : safe(p.listing_type);
 
    return `
 
@@ -386,47 +457,19 @@ async function loadProperties(){
      ₹${Number(p.price || 0).toLocaleString("en-IN")}
      </div>
 
-     <p>
-     🏠 प्रकार:
-     ${safe(p.property_type)}
-     </p>
-
-     <p>
-     📍 शहर:
-     ${safe(p.city)}
-     </p>
-
-     <p>
-     📌 जगह:
-     ${safe(p.location)}
-     </p>
-
-     <p>
-     📐 क्षेत्रफल:
-     ${safe(p.area)}
-     ${safe(p.area_unit)}
-     </p>
-
-     <p>
-     📋 स्थिति:
-     ${listingType}
-     </p>
-
-     <p>
-     📝 विवरण:
-     ${safe(p.description)}
-     </p>
+     <p>🏠 प्रकार: ${safe(p.property_type)}</p>
+     <p>📍 शहर: ${safe(p.city)}</p>
+     <p>📌 जगह: ${safe(p.location)}</p>
+     <p>📐 क्षेत्रफल: ${safe(p.area)} ${safe(p.area_unit)}</p>
+     <p>📋 स्थिति: ${listingType}</p>
+     <p>📝 विवरण: ${safe(p.description)}</p>
 
      <div class="contact">
-
-      <p>
-      👤 मालिक:
-      ${ownerName}
-      </p>
-
+      <p>👤 मालिक: ${ownerName}</p>
       ${phoneHTML}
-
      </div>
+
+     ${favoriteButton(p.id)}
 
     </div>
    </div>
@@ -440,17 +483,24 @@ async function loadProperties(){
   console.error("JANSETU ERROR:",error);
 
   status.textContent =
-  "प्रॉपर्टीज लोड नहीं हो पाईं। कृपया Supabase कनेक्शन और सेटिंग जाँचें।";
-
+   "प्रॉपर्टीज लोड नहीं हो पाईं। Supabase सेटिंग जाँचें।";
  }
-
 }
+
+// AUTH CHANGE
+
+db.auth.onAuthStateChange((event,session)=>{
+
+ currentUser = session?.user || null;
+
+ loadProperties();
+
+});
 
 // START
 
 loadProperties();
 
 </script>
-
 </body>
 </html>
