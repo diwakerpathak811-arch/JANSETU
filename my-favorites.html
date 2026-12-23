@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JANSETU - मेरी पसंदीदा प्रॉपर्टीज</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fa;
+ color:#17243a;
+}
+header{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:22px 12px;
+}
+header h1{margin:0;color:#ffad32;font-size:30px}
+nav{
+ background:white;
+ padding:14px 5px;
+ text-align:center;
+}
+nav a{
+ display:inline-block;
+ color:#123c70;
+ text-decoration:none;
+ font-weight:bold;
+ margin:5px 8px;
+}
+h2{text-align:center;color:#153d70;margin-top:25px}
+#status{text-align:center;padding:15px;color:#555}
+#properties{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+ gap:18px;
+ padding:15px;
+ max-width:1100px;
+ margin:auto;
+}
+.card{
+ background:white;
+ border-radius:13px;
+ overflow:hidden;
+ box-shadow:0 3px 12px #0001;
+}
+.gallery{
+ display:flex;
+ overflow-x:auto;
+ gap:5px;
+}
+.gallery img{
+ flex:0 0 100%;
+ width:100%;
+ height:230px;
+ object-fit:cover;
+}
+.no-photo{
+ height:210px;
+ display:grid;
+ place-items:center;
+ color:#666;
+}
+.details{padding:16px}
+.details h3{color:#153d70}
+.price{
+ color:#e58b12;
+ font-size:23px;
+ font-weight:bold;
+}
+.details p{line-height:1.5;overflow-wrap:anywhere}
+.contact{
+ border-top:1px solid #ddd;
+ margin-top:14px;
+ padding-top:12px;
+}
+.phone{color:#087b42;font-weight:bold}
+.remove-btn{
+ width:100%;
+ margin-top:15px;
+ padding:12px;
+ border:1px solid #e32636;
+ border-radius:9px;
+ background:#fff0f1;
+ color:#e32636;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.remove-btn:disabled{opacity:.6}
+.login-btn{
+ display:block;
+ margin:15px auto;
+ padding:12px 20px;
+ background:#102d55;
+ color:white;
+ border:0;
+ border-radius:8px;
+ font-size:16px;
+ cursor:pointer;
+}
+footer{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:20px;
+ margin-top:25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>JANSETU</h1>
+<p>हर संपत्ति का सही साथी।</p>
+</header>
+
+<nav>
+<a href="index.html">होम</a>
+<a href="properties.html">सभी प्रॉपर्टीज</a>
+<a href="property.html">प्रॉपर्टी जोड़ें</a>
+<a href="dealer.html">डीलर्स</a>
+</nav>
+
+<h2>❤️ मेरी पसंदीदा प्रॉपर्टीज</h2>
+
+<div id="status">लोड हो रहा है...</div>
+<div id="properties"></div>
+
+<footer>
+<p><b>JANSETU</b></p>
+<p>हर संपत्ति का सही साथी।</p>
+<p>Farrukhabad | Fatehgarh | Uttar Pradesh</p>
+</footer>
+
+<script>
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const db = supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_ANON_KEY
+);
+
+let currentUser = null;
+let loading = false;
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[c]);
+}
+
+function getPhotos(value){
+ try{
+  const data = typeof value === "string"
+   ? JSON.parse(value) : value;
+  return Array.isArray(data) ? data : [];
+ }catch(e){
+  return [];
+ }
+}
+
+function validPhoto(url){
+ try{
+  const u = new URL(url);
+  return u.protocol === "https:" || u.protocol === "http:";
+ }catch(e){
+  return false;
+ }
+}
+
+async function loadFavorites(){
+
+ if(loading) return;
+ loading = true;
+
+ const status = document.getElementById("status");
+ const container = document.getElementById("properties");
+
+ status.textContent = "पसंदीदा प्रॉपर्टीज लोड हो रही हैं...";
+ container.innerHTML = "";
+
+ try{
+
+  const {data,error} = await db.auth.getSession();
+  if(error) throw error;
+
+  currentUser = data.session?.user || null;
+
+  if(!currentUser){
+   status.textContent = "अपनी पसंदीदा प्रॉपर्टीज देखने के लिए Google से लॉगिन करें।";
+
+   container.innerHTML = `
+    <button class="login-btn" id="loginBtn">
+     Google से लॉगिन करें
+    </button>
+   `;
+
+   document.getElementById("loginBtn").onclick = async()=>{
+    const {error} = await db.auth.signInWithOAuth({
+     provider:"google",
+     options:{
+      redirectTo:window.location.href
+     }
+    });
+    if(error) alert(error.message);
+   };
+
+   return;
+  }
+
+  const {data:favorites,error:favError} = await db
+   .from("favorites")
+   .select("property_id")
+   .eq("user_id",currentUser.id);
+
+  if(favError) throw favError;
+
+  const ids = (favorites || []).map(x=>x.property_id);
+
+  if(ids.length === 0){
+   status.textContent = "अभी यहाँ कोई पसंदीदा प्रॉपर्टी नहीं है।";
+   return;
+  }
+
+  const [propertyResult,contactResult] = await Promise.all([
+
+   db.from("properties")
+    .select("*")
+    .in("id",ids)
+    .order("created_at",{ascending:false}),
+
+   db.from("public_property_contacts")
+    .select("property_id,contact_name,contact_phone")
+
+  ]);
+
+  if(propertyResult.error) throw propertyResult.error;
+  if(contactResult.error) throw contactResult.error;
+
+  const properties = propertyResult.data || [];
+  const contacts = contactResult.data || [];
+
+  const contactMap = Object.create(null);
+
+  contacts.forEach(c=>{
+   contactMap[c.property_id] = c;
+  });
+
+  if(properties.length === 0){
+   status.textContent = "आपकी पसंदीदा प्रॉपर्टीज अभी उपलब्ध नहीं हैं।";
+   return;
+  }
+
+  status.textContent =
+   properties.length + " पसंदीदा प्रॉपर्टीज मिलीं।";
+
+  container.innerHTML = properties.map(p=>{
+
+   const contact = contactMap[p.id];
+
+   const photos = getPhotos(p.image_urls)
+    .filter(validPhoto).slice(0,5);
+
+   const galleryHTML = photos.length
+    ? `<div class="gallery">
+       ${photos.map(photo=>`
+        <img src="${safe(photo)}" alt="Property Photo" loading="lazy">
+       `).join("")}
+       </div>`
+    : `<div class="no-photo">प्रॉपर्टी की फोटो उपलब्ध नहीं</div>`;
+
+   const listingType =
+    p.listing_type === "sale" ? "बेचने के लिए" :
+    p.listing_type === "rent" ? "किराये के लिए" :
+    safe(p.listing_type);
+
+   const phoneHTML = contact?.contact_phone
+    ? `<p class="phone">📞 मोबाइल: ${safe(contact.contact_phone)}</p>`
+    : `<p>🔒 मोबाइल नंबर सार्वजनिक नहीं है।</p>`;
+
+   return `
+    <div class="card" data-id="${safe(p.id)}">
+     ${galleryHTML}
+     <div class="details">
+      <h3>${safe(p.title)}</h3>
+      <div class="price">
+       ₹${Number(p.price || 0).toLocaleString("en-IN")}
+      </div>
+      <p>🏠 प्रकार: ${safe(p.property_type)}</p>
+      <p>📍 शहर: ${safe(p.city)}</p>
+      <p>📌 जगह: ${safe(p.location)}</p>
+      <p>📐 क्षेत्रफल: ${safe(p.area)} ${safe(p.area_unit)}</p>
+      <p>📋 स्थिति: ${listingType}</p>
+      <p>📝 विवरण: ${safe(p.description)}</p>
+      <div class="contact">
+       <p>👤 मालिक: ${safe(contact?.contact_name || "जानकारी उपलब्ध नहीं")}</p>
+       ${phoneHTML}
+      </div>
+      <button class="remove-btn" data-id="${safe(p.id)}">
+       💔 पसंदीदा से हटाएँ
+      </button>
+     </div>
+    </div>
+   `;
+  }).join("");
+
+ }catch(error){
+
+  console.error("FAVORITES ERROR:",error);
+  status.textContent = "पसंदीदा प्रॉपर्टीज लोड नहीं हो पाईं। कृपया दोबारा कोशिश करें।";
+
+ }finally{
+  loading = false;
+ }
+}
+
+document.getElementById("properties")
+.addEventListener("click",async event=>{
+
+ const button = event.target.closest(".remove-btn");
+ if(!button) return;
+
+ const id = button.dataset.id;
+ button.disabled = true;
+
+ try{
+
+  const {error} = await db
+   .from("favorites")
+   .delete()
+   .eq("user_id",currentUser.id)
+   .eq("property_id",id);
+
+  if(error) throw error;
+
+  await loadFavorites();
+
+ }catch(error){
+  console.error(error);
+  alert("प्रॉपर्टी हट नहीं पाई। दोबारा कोशिश करें।");
+  button.disabled = false;
+ }
+});
+
+loadFavorites();
+
+db.auth.onAuthStateChange(()=>{
+ setTimeout(loadFavorites,300);
+});
+</script>
+
+</body>
+</html>
