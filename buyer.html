@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JANSETU - खरीदार अकाउंट</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fa;
+ color:#17243a;
+}
+header{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:22px 12px;
+}
+header h1{color:#ffad32;margin:0}
+nav{
+ background:white;
+ padding:13px 5px;
+ text-align:center;
+}
+nav a{
+ display:inline-block;
+ color:#123c70;
+ text-decoration:none;
+ font-weight:bold;
+ margin:5px 8px;
+}
+.container{
+ max-width:750px;
+ margin:25px auto;
+ padding:15px;
+}
+.card{
+ background:white;
+ border-radius:13px;
+ padding:20px;
+ margin-bottom:18px;
+ box-shadow:0 3px 12px #0001;
+}
+h2{color:#153d70;text-align:center}
+h3{color:#153d70}
+input{
+ width:100%;
+ padding:12px;
+ margin:7px 0 15px;
+ border:1px solid #ccd4df;
+ border-radius:8px;
+ font-size:16px;
+}
+button{
+ border:0;
+ border-radius:8px;
+ padding:12px 18px;
+ background:#102d55;
+ color:white;
+ font-size:15px;
+ cursor:pointer;
+ margin:5px 3px;
+}
+.orange{background:#ed941c}
+.red{background:#d93645}
+button:disabled{opacity:.5}
+.info{
+ background:#f3f6fa;
+ padding:12px;
+ border-radius:8px;
+ margin:8px 0;
+ overflow-wrap:anywhere;
+}
+#status{text-align:center;padding:15px}
+footer{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:20px;
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>JANSETU</h1>
+<p>हर संपत्ति का सही साथी।</p>
+</header>
+
+<nav>
+<a href="index.html">होम</a>
+<a href="properties.html">प्रॉपर्टीज</a>
+<a href="dealer.html">डीलर्स</a>
+<a href="my-favorites.html">❤️ पसंदीदा</a>
+</nav>
+
+<div class="container">
+
+<h2>👤 मेरा खरीदार अकाउंट</h2>
+
+<div id="status">अकाउंट लोड हो रहा है...</div>
+
+<div id="loginBox" class="card hidden">
+<h3>Google से लॉगिन करें</h3>
+<p>अपना Buyer Account देखने के लिए लॉगिन करें।</p>
+<button class="orange" id="loginBtn">Google से लॉगिन</button>
+</div>
+
+<div id="accountBox" class="hidden">
+
+<div class="card">
+<h3>मेरी प्रोफाइल</h3>
+
+<div id="profileView">
+<div class="info">नाम: <b id="showName">-</b></div>
+<div class="info">मोबाइल: <b id="showPhone">-</b></div>
+<div class="info">शहर: <b id="showCity">-</b></div>
+<button id="editBtn">✏️ प्रोफाइल एडिट करें</button>
+</div>
+
+<div id="profileForm" class="hidden">
+<label>पूरा नाम</label>
+<input id="fullName" placeholder="अपना नाम लिखें">
+
+<label>मोबाइल नंबर</label>
+<input id="phone" type="tel" maxlength="15" placeholder="मोबाइल नंबर">
+
+<label>शहर</label>
+<input id="city" placeholder="अपना शहर लिखें">
+
+<button class="orange" id="saveBtn">प्रोफाइल सेव करें</button>
+<button id="cancelBtn">रद्द करें</button>
+</div>
+</div>
+
+<div class="card">
+<h3>❤️ मेरी पसंदीदा प्रॉपर्टीज</h3>
+<p>आपकी पसंद की प्रॉपर्टीज यहाँ देखें।</p>
+<a href="my-favorites.html">
+<button class="orange">मेरी पसंदीदा देखें</button>
+</a>
+</div>
+
+<div class="card">
+<h3>📋 मेरी Purchase Requests</h3>
+<div id="requests">लोड हो रहा है...</div>
+</div>
+
+<div class="card">
+<h3>🔐 अकाउंट</h3>
+<p id="email"></p>
+<button class="red" id="logoutBtn">लॉगआउट</button>
+</div>
+
+</div>
+</div>
+
+<footer>
+<p><b>JANSETU</b></p>
+<p>हर संपत्ति का सही साथी।</p>
+<p>Farrukhabad | Fatehgarh | Uttar Pradesh</p>
+</footer>
+
+<script>
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const db = supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_ANON_KEY
+);
+
+let user = null;
+let oldProfile = {};
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ })[c]);
+}
+
+async function loadAccount(){
+
+ const status = document.getElementById("status");
+
+ try{
+  const {data,error} = await db.auth.getSession();
+  if(error) throw error;
+
+  user = data.session?.user || null;
+
+  if(!user){
+   document.getElementById("loginBox").classList.remove("hidden");
+   document.getElementById("accountBox").classList.add("hidden");
+   status.textContent = "लॉगिन आवश्यक है।";
+   return;
+  }
+
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("accountBox").classList.remove("hidden");
+  status.textContent = "आपका अकाउंट तैयार है।";
+
+  document.getElementById("email").textContent =
+   "लॉगिन ईमेल: " + (user.email || "");
+
+  await loadProfile();
+  await loadRequests();
+
+ }catch(error){
+  console.error(error);
+  status.textContent = "अकाउंट लोड नहीं हुआ। कृपया दोबारा कोशिश करें।";
+ }
+}
+
+async function loadProfile(){
+
+ const {data,error} = await db
+  .from("profiles")
+  .select("full_name,phone,city,roles")
+  .eq("id",user.id)
+  .maybeSingle();
+
+ if(error) throw error;
+
+ oldProfile = data || {};
+
+ document.getElementById("showName").textContent =
+  oldProfile.full_name || "जानकारी उपलब्ध नहीं";
+
+ document.getElementById("showPhone").textContent =
+  oldProfile.phone || "जानकारी उपलब्ध नहीं";
+
+ document.getElementById("showCity").textContent =
+  oldProfile.city || "जानकारी उपलब्ध नहीं";
+
+ document.getElementById("fullName").value =
+  oldProfile.full_name || "";
+
+ document.getElementById("phone").value =
+  oldProfile.phone || "";
+
+ document.getElementById("city").value =
+  oldProfile.city || "";
+}
+
+async function saveProfile(){
+
+ const name = document.getElementById("fullName").value.trim();
+ const phone = document.getElementById("phone").value.trim();
+ const city = document.getElementById("city").value.trim();
+
+ if(!name || !phone || !city){
+  alert("कृपया सभी जानकारी भरें।");
+  return;
+ }
+
+ const button = document.getElementById("saveBtn");
+ button.disabled = true;
+
+ try{
+
+  const roles = Array.isArray(oldProfile.roles)
+   ? oldProfile.roles : [];
+
+  if(!roles.includes("buyer")) roles.push("buyer");
+
+  const {error} = await db
+   .from("profiles")
+   .upsert({
+    id:user.id,
+    full_name:name,
+    phone:phone,
+    city:city,
+    roles:roles,
+    updated_at:new Date().toISOString()
+   },{onConflict:"id"});
+
+  if(error) throw error;
+
+  alert("आपकी प्रोफाइल सेव हो गई।");
+
+  document.getElementById("profileForm").classList.add("hidden");
+  document.getElementById("profileView").classList.remove("hidden");
+
+  await loadProfile();
+
+ }catch(error){
+  console.error(error);
+  alert("प्रोफाइल सेव नहीं हुई। कृपया दोबारा कोशिश करें।");
+ }finally{
+  button.disabled = false;
+ }
+}
+
+async function loadRequests(){
+
+ const box = document.getElementById("requests");
+ box.textContent = "Requests लोड हो रही हैं...";
+
+ try{
+
+  const {data,error} = await db
+   .from("purchase_requests")
+   .select("*")
+   .eq("user_id",user.id);
+
+  if(error) throw error;
+
+  if(!data || data.length === 0){
+   box.textContent = "अभी कोई Purchase Request नहीं है।";
+   return;
+  }
+
+  box.innerHTML = data.map(r=>`
+   <div class="info">
+    <b>Request ID:</b> ${safe(r.id)}
+    <p><b>स्थिति:</b> ${safe(r.status || "प्राप्त")}</p>
+   </div>
+  `).join("");
+
+ }catch(error){
+  console.error(error);
+  box.textContent =
+   "Requests अभी लोड नहीं हो पाईं।";
+ }
+}
+
+document.getElementById("loginBtn").onclick = async()=>{
+ const {error} = await db.auth.signInWithOAuth({
+  provider:"google",
+  options:{redirectTo:window.location.href}
+ });
+ if(error) alert(error.message);
+};
+
+document.getElementById("editBtn").onclick = ()=>{
+ document.getElementById("profileView").classList.add("hidden");
+ document.getElementById("profileForm").classList.remove("hidden");
+};
+
+document.getElementById("cancelBtn").onclick = ()=>{
+ document.getElementById("profileForm").classList.add("hidden");
+ document.getElementById("profileView").classList.remove("hidden");
+};
+
+document.getElementById("saveBtn").onclick = saveProfile;
+
+document.getElementById("logoutBtn").onclick = async()=>{
+ const {error} = await db.auth.signOut();
+ if(error){
+  alert(error.message);
+  return;
+ }
+ window.location.reload();
+};
+
+db.auth.onAuthStateChange(()=>{
+ setTimeout(loadAccount,300);
+});
+
+loadAccount();
+</script>
+
+</body>
+</html>
