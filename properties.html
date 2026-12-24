@@ -119,7 +119,29 @@ h2{text-align:center;color:#153d70;margin-top:25px}
  text-align:center;
  padding:5px;
 }
+.action-btn{
+ display:block;
+ width:100%;
+ padding:12px;
+ margin-top:12px;
+ border-radius:9px;
+ text-align:center;
+ text-decoration:none;
+ font-size:16px;
+ font-weight:bold;
+}
 
+.call-btn{
+ background:#e8f7ee;
+ color:#087b42;
+ border:1px solid #087b42;
+}
+
+.request-btn{
+ background:#102d55;
+ color:white;
+ border:0;
+}
 .favorite-btn{
  width:100%;
  margin-top:15px;
@@ -339,14 +361,67 @@ async function toggleFavorite(button){
 }
 
 // BUTTON CLICK
+// SEND PURCHASE REQUEST
 
+async function sendPurchaseRequest(button){
+
+ if(!currentUser){
+  alert("कृपया पहले Google से लॉगिन करें।");
+  return;
+ }
+
+ const propertyId = button.dataset.requestId;
+ button.disabled = true;
+
+ try{
+
+  const {data:property,error:propertyError} = await db
+   .from("properties")
+   .select("id,title,property_type,city,location")
+   .eq("id",propertyId)
+   .single();
+
+  if(propertyError) throw propertyError;
+
+  const {error} = await db
+   .from("purchase_requests")
+   .insert({
+    user_id:currentUser.id,
+    property_id:property.id,
+    title:property.title,
+    property_type:property.property_type,
+    city:property.city,
+    location:property.location,
+    status:"active"
+   });
+
+  if(error) throw error;
+
+  alert("आपकी Purchase Request सफलतापूर्वक भेज दी गई है।");
+
+ }catch(error){
+
+  console.error("PURCHASE REQUEST ERROR:",error);
+  alert("Request नहीं भेजी जा सकी। कृपया दोबारा कोशिश करें।");
+
+ }finally{
+  button.disabled = false;
+ }
+}
 document.getElementById("properties")
 .addEventListener("click",event=>{
 
- const button = event.target.closest(".favorite-btn");
+ const favorite = event.target.closest(".favorite-btn");
 
- if(button){
-  toggleFavorite(button);
+ if(favorite){
+  toggleFavorite(favorite);
+  return;
+ }
+
+ const request = event.target.closest(".request-btn");
+
+ if(request){
+  sendPurchaseRequest(request);
  }
 });
 
@@ -418,13 +493,16 @@ async function loadProperties(){
     <div class="photo-note">${photos.length} फोटो उपलब्ध</div>
     `;
 
-   }else{
+   
+}else{
 
     galleryHTML = `
     <div class="no-photo">
     प्रॉपर्टी की फोटो उपलब्ध नहीं
     </div>
     `;
+
+   
    }
 
    const ownerName =
@@ -432,11 +510,12 @@ async function loadProperties(){
     ? safe(contact.contact_name)
     : "जानकारी उपलब्ध नहीं";
 
-   const phoneHTML =
-    contact && contact.contact_phone
-    ? `<p class="phone">📞 मोबाइल: ${safe(contact.contact_phone)}</p>`
-    : `<p>🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।</p>`;
-
+   
+const phoneHTML =
+ contact && contact.contact_phone
+ ? `<p class="phone">📞 मोबाइल: ${safe(contact.contact_phone)}</p>
+ <a class="action-btn call-btn" href="tel:${safe(contact.contact_phone)}">📞 मालिक से संपर्क करें</a>`
+ : `<p>🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।</p>`;
    const listingType =
     p.listing_type === "sale"
     ? "बेचने के लिए"
@@ -471,7 +550,11 @@ async function loadProperties(){
      </div>
 
      ${favoriteButton(p.id)}
-
+<button
+ class="action-btn request-btn"
+ data-request-id="${safe(p.id)}">
+ 📩 Purchase Request भेजें
+</button>
     </div>
    </div>
 
