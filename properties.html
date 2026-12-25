@@ -377,7 +377,7 @@ async function sendPurchaseRequest(button){
 
   const {data:property,error:propertyError} = await db
    .from("properties")
-   .select("id,title,property_type,city,location")
+   .select("id,title,property_type,city,location,price")
    .eq("id",propertyId)
    .single();
 
