@@ -384,10 +384,14 @@ const box = document.getElementById("requests");
 box.textContent = "Requests लोड हो रही हैं...";
 
 try{
-
 const {data,error} = await db
 .from("purchase_requests")
-.select("*")
+.select(`
+  *,
+  properties (
+    price
+  )
+`)
 .eq("user_id",user.id)
 .order("created_at",{ascending:false});
 
@@ -418,12 +422,8 @@ ${safe(r.city || "-")}</p>
 
 <p><b>लोकेशन:</b>
 ${safe(r.location || "-")}</p>
-
-<p><b>न्यूनतम बजट:</b>
-₹${safe(r.budget_min ?? "-")}</p>
-
-<p><b>अधिकतम बजट:</b>
-₹${safe(r.budget_max ?? "-")}</p>
+<p><b>प्रॉपर्टी की कीमत:</b>
+₹${safe(r.properties?.price ?? "उपलब्ध नहीं")}</p>
 
 <p><b>आवश्यक क्षेत्रफल:</b>
 ${safe(r.area_required ?? "-")}
