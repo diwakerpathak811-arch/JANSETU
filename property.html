@@ -63,16 +63,19 @@ button {
   border-radius: 8px;
   font-size: 17px;
   font-weight: bold;
+  cursor: pointer;
 }
 
 button:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
 }
 
-#message {
+#message, #authMessage {
   text-align: center;
   margin-top: 15px;
   font-weight: bold;
+  line-height: 1.6;
 }
 
 #preview {
@@ -89,17 +92,19 @@ button:disabled {
   border-radius: 8px;
 }
 
-.consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-weight: normal;
-  line-height: 1.5;
+.photo-note {
+  color: #777;
+  font-size: 13px;
 }
 
-.consent input {
-  width: auto;
-  margin-top: 3px;
+.login-link {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 20px;
+  background: #173d70;
+  color: white;
+  border-radius: 8px;
+  text-decoration: none;
 }
 </style>
 </head>
@@ -113,7 +118,11 @@ button:disabled {
 
 <h2>अपनी प्रॉपर्टी जोड़ें</h2>
 
-<form id="propertyForm">
+<div id="authMessage">
+लॉगिन की जाँच हो रही है...
+</div>
+
+<form id="propertyForm" hidden>
 
 <label>प्रॉपर्टी का नाम</label>
 <input type="text" id="title" required>
@@ -183,12 +192,9 @@ pattern="[6-9][0-9]{9}"
 required
 >
 
-<label class="consent">
-<input type="checkbox" id="contact_public" required>
-<span>
-मैं सहमत हूँ कि यह मोबाइल नंबर JANSETU पर प्रॉपर्टी देखने वाले लोगों को दिखाया जा सकता है।
-</span>
-</label>
+<p class="photo-note">
+ध्यान दें: आपका मोबाइल नंबर प्रॉपर्टी देखने वाले लॉगिन किए हुए सदस्यों को सार्वजनिक रूप से दिखाया जाएगा।
+</p>
 
 <hr>
 
@@ -201,7 +207,9 @@ accept="image/jpeg,image/png,image/webp"
 multiple
 >
 
-<p>अधिकतम 5 फोटो चुनें। हर फोटो 5 MB तक हो सकती है।</p>
+<p class="photo-note">
+अधिकतम 5 फोटो चुनें। हर फोटो 5 MB तक हो सकती है।
+</p>
 
 <div id="preview"></div>
 
@@ -233,6 +241,7 @@ const imageInput = document.getElementById("propertyImages");
 const preview = document.getElementById("preview");
 const message = document.getElementById("message");
 const button = document.getElementById("submitBtn");
+const authMessage = document.getElementById("authMessage");
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGES = 5;
@@ -249,47 +258,157 @@ const extensions = {
 "image/webp": "webp"
 };
 
+let uploadedPaths = [];
+let previewUrls = [];
+
+// लॉगिन की जाँच
+
+async function checkLogin() {
+
+try {
+
+const {
+data: { user },
+error
+} = await db.auth.getUser();
+
+if (error) {
+throw error;
+}
+
+if (!user) {
+
+form.hidden = true;
+
+authMessage.innerHTML = `
+आपको प्रॉपर्टी जोड़ने के लिए पहले JANSETU में लॉगिन करना होगा।
+<br>
+<a href="index.html" class="login-link">
+Google से लॉगिन करें
+</a>
+`;
+
+return;
+}
+
+authMessage.style.color = "green";
+authMessage.innerText =
+"आप JANSETU में लॉगिन हैं। अब प्रॉपर्टी जोड़ सकते हैं।";
+
+form.hidden = false;
+
+} catch(error) {
+
+form.hidden = true;
+
+authMessage.style.color = "red";
+authMessage.innerText =
+"लॉगिन की जाँच नहीं हो सकी। कृपया पेज दोबारा खोलें।";
+
+console.error("LOGIN CHECK ERROR:", error);
+
+}
+
+}
+
+// पुराना Preview हटाना
+
+function clearPreview() {
+
+previewUrls.forEach(url => URL.revokeObjectURL(url));
+
+previewUrls = [];
+preview.innerHTML = "";
+
+}
+
 // फोटो की जाँच और Preview
 
 imageInput.addEventListener("change", function() {
 
-preview.innerHTML = "";
+clearPreview();
+
 message.innerText = "";
 
 const files = Array.from(imageInput.files);
 
 if (files.length > MAX_IMAGES) {
+
 message.style.color = "red";
-message.innerText = "अधिकतम 5 फोटो ही चुन सकते हैं।";
+message.innerText =
+"अधिकतम 5 फोटो ही चुन सकते हैं।";
+
 imageInput.value = "";
 return;
+
 }
 
 for (const file of files) {
 
 if (!allowedTypes.includes(file.type)) {
+
 message.style.color = "red";
-message.innerText = "केवल JPG, PNG और WebP फोटो चुनें।";
+message.innerText =
+"केवल JPG, PNG और WebP फोटो चुनें।";
+
 imageInput.value = "";
-preview.innerHTML = "";
+clearPreview();
 return;
+
 }
 
 if (file.size > MAX_SIZE) {
+
 message.style.color = "red";
-message.innerText = "हर फोटो अधिकतम 5 MB की होनी चाहिए।";
+message.innerText =
+"हर फोटो अधिकतम 5 MB की होनी चाहिए।";
+
 imageInput.value = "";
-preview.innerHTML = "";
+clearPreview();
 return;
+
 }
 
+const url = URL.createObjectURL(file);
+
+previewUrls.push(url);
+
 const img = document.createElement("img");
-img.src = URL.createObjectURL(file);
+
+img.src = url;
+img.alt = "प्रॉपर्टी फोटो";
+
 preview.appendChild(img);
 
 }
 
 });
+
+// अधूरी अपलोड हुई फोटो हटाना
+
+async function cleanupImages() {
+
+if (uploadedPaths.length === 0) {
+return;
+}
+
+const paths = [...uploadedPaths];
+
+const { error } = await db.storage
+.from("property-photos")
+.remove(paths);
+
+if (error) {
+
+console.error("IMAGE CLEANUP ERROR:", error);
+
+} else {
+
+uploadedPaths = [];
+
+}
+
+}
 
 // Supabase Storage में फोटो अपलोड
 
@@ -304,7 +423,8 @@ userId + "/" +
 crypto.randomUUID() + "." +
 extensions[file.type];
 
-message.innerText = "फोटो अपलोड हो रही है...";
+message.innerText =
+"फोटो अपलोड हो रही है...";
 
 const { error } = await db.storage
 .from("property-photos")
@@ -315,10 +435,14 @@ contentType: file.type
 });
 
 if (error) {
+
 throw new Error(
 "फोटो अपलोड नहीं हुई: " + error.message
 );
+
 }
+
+uploadedPaths.push(filePath);
 
 const { data } = db.storage
 .from("property-photos")
@@ -332,11 +456,15 @@ return imageUrls;
 
 }
 
-// प्रॉपर्टी और मालिक का डेटा सेव करना
+// प्रॉपर्टी सेव करना
 
 form.addEventListener("submit", async function(e) {
 
 e.preventDefault();
+
+if (!form.reportValidity()) {
+return;
+}
 
 button.disabled = true;
 button.innerText = "कृपया इंतजार करें...";
@@ -344,9 +472,13 @@ button.innerText = "कृपया इंतजार करें...";
 message.style.color = "blue";
 message.innerText = "जाँच की जा रही है...";
 
+uploadedPaths = [];
+
 let propertySaved = false;
 
 try {
+
+// दोबारा लॉगिन की जाँच
 
 const {
 data: { user },
@@ -354,9 +486,11 @@ error: authError
 } = await db.auth.getUser();
 
 if (authError || !user) {
+
 throw new Error(
 "पहले JANSETU में Google से लॉगिन करें।"
 );
+
 }
 
 // मोबाइल नंबर की जाँच
@@ -366,9 +500,11 @@ const phone = document
 .value.trim();
 
 if (!/^[6-9][0-9]{9}$/.test(phone)) {
+
 throw new Error(
 "कृपया सही 10 अंकों का मोबाइल नंबर डालें।"
 );
+
 }
 
 // फोटो की जाँच
@@ -376,17 +512,29 @@ throw new Error(
 const files = Array.from(imageInput.files);
 
 if (files.length > MAX_IMAGES) {
-throw new Error("अधिकतम 5 फोटो चुन सकते हैं।");
+
+throw new Error(
+"अधिकतम 5 फोटो चुन सकते हैं।"
+);
+
 }
 
 for (const file of files) {
 
 if (!allowedTypes.includes(file.type)) {
-throw new Error("फोटो का फॉर्मेट सही नहीं है।");
+
+throw new Error(
+"फोटो का फॉर्मेट सही नहीं है।"
+);
+
 }
 
 if (file.size > MAX_SIZE) {
-throw new Error("हर फोटो 5 MB से छोटी होनी चाहिए।");
+
+throw new Error(
+"हर फोटो 5 MB से छोटी होनी चाहिए।"
+);
+
 }
 
 }
@@ -396,7 +544,12 @@ throw new Error("हर फोटो 5 MB से छोटी होनी च�
 let imageUrls = [];
 
 if (files.length > 0) {
-imageUrls = await uploadImages(files, user.id);
+
+imageUrls = await uploadImages(
+files,
+user.id
+);
+
 }
 
 // प्रॉपर्टी का डेटा
@@ -404,24 +557,44 @@ imageUrls = await uploadImages(files, user.id);
 const property = {
 
 owner_id: user.id,
+
 status: "active",
-title: document.getElementById("title").value.trim(),
 
-description: document.getElementById("description").value.trim(),
+title: document
+.getElementById("title")
+.value.trim(),
 
-property_type: document.getElementById("property_type").value,
+description: document
+.getElementById("description")
+.value.trim(),
 
-listing_type: document.getElementById("listing_type").value,
+property_type: document
+.getElementById("property_type")
+.value,
 
-price: Number(document.getElementById("price").value),
+listing_type: document
+.getElementById("listing_type")
+.value,
 
-city: document.getElementById("city").value.trim(),
+price: Number(
+document.getElementById("price").value
+),
 
-location: document.getElementById("location").value.trim(),
+city: document
+.getElementById("city")
+.value.trim(),
 
-area: Number(document.getElementById("area").value),
+location: document
+.getElementById("location")
+.value.trim(),
 
-area_unit: document.getElementById("area_unit").value,
+area: Number(
+document.getElementById("area").value
+),
+
+area_unit: document
+.getElementById("area_unit")
+.value,
 
 image_urls: JSON.stringify(imageUrls)
 
@@ -429,7 +602,8 @@ image_urls: JSON.stringify(imageUrls)
 
 // पहले प्रॉपर्टी सेव होगी
 
-message.innerText = "प्रॉपर्टी सेव हो रही है...";
+message.innerText =
+"प्रॉपर्टी सेव हो रही है...";
 
 const {
 data: savedProperty,
@@ -446,9 +620,10 @@ throw propertyError;
 
 propertySaved = true;
 
-// अब मालिक का संपर्क सेव होगा
+// मालिक की जानकारी सेव होगी
 
-message.innerText = "मालिक की जानकारी सेव हो रही है...";
+message.innerText =
+"मालिक की जानकारी सेव हो रही है...";
 
 const contact = {
 
@@ -471,10 +646,12 @@ const { error: contactError } = await db
 .insert(contact);
 
 if (contactError) {
+
 throw new Error(
 "प्रॉपर्टी सेव हो गई है, लेकिन मालिक की जानकारी सेव नहीं हुई: "
 + contactError.message
 );
+
 }
 
 // सफलता का संदेश
@@ -485,20 +662,31 @@ message.innerText =
 "बधाई हो! आपकी प्रॉपर्टी, फोटो और मालिक की जानकारी JANSETU पर सफलतापूर्वक सेव हो गई हैं।";
 
 form.reset();
-preview.innerHTML = "";
+
+clearPreview();
+
+uploadedPaths = [];
 
 }
 
 catch(error) {
 
+console.error("PROPERTY SAVE ERROR:", error);
+
 message.style.color = "red";
 
 if (propertySaved) {
+
 message.innerText =
-"प्रॉपर्टी सेव हो गई है। मालिक की जानकारी सेव करने में समस्या आई: "
+"प्रॉपर्टी सेव हो गई है, लेकिन मालिक की जानकारी सेव करने में समस्या आई: "
 + error.message;
+
 } else {
+
+await cleanupImages();
+
 message.innerText = error.message;
+
 }
 
 }
@@ -506,11 +694,17 @@ message.innerText = error.message;
 finally {
 
 button.disabled = false;
-button.innerText = "प्रॉपर्टी सबमिट करें";
+
+button.innerText =
+"प्रॉपर्टी सबमिट करें";
 
 }
 
 });
+
+// पेज खुलने पर लॉगिन जाँच
+
+checkLogin();
 
 </script>
 
