@@ -1,9 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>JANSETU - सभी प्रॉपर्टीज</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -23,7 +26,12 @@ header{
  padding:22px 12px;
 }
 
-header h1{margin:0;color:#ffad32;font-size:30px}
+header h1{
+ margin:0;
+ color:#ffad32;
+ font-size:30px;
+}
+
 header p{margin:8px 0 0}
 
 nav{
@@ -41,9 +49,17 @@ nav a{
  margin:5px 8px;
 }
 
-h2{text-align:center;color:#153d70;margin-top:25px}
+h2{
+ text-align:center;
+ color:#153d70;
+ margin-top:25px;
+}
 
-#status{text-align:center;padding:15px;color:#555}
+#status{
+ text-align:center;
+ padding:15px;
+ color:#555;
+}
 
 #properties{
  display:grid;
@@ -111,7 +127,10 @@ h2{text-align:center;color:#153d70;margin-top:25px}
  padding-top:12px;
 }
 
-.phone{color:#087b42;font-weight:bold}
+.phone{
+ color:#087b42;
+ font-weight:bold;
+}
 
 .photo-note{
  color:#777;
@@ -119,6 +138,7 @@ h2{text-align:center;color:#153d70;margin-top:25px}
  text-align:center;
  padding:5px;
 }
+
 .action-btn{
  display:block;
  width:100%;
@@ -141,7 +161,9 @@ h2{text-align:center;color:#153d70;margin-top:25px}
  background:#102d55;
  color:white;
  border:0;
+ cursor:pointer;
 }
+
 .favorite-btn{
  width:100%;
  margin-top:15px;
@@ -161,9 +183,31 @@ h2{text-align:center;color:#153d70;margin-top:25px}
  border-color:#e32636;
 }
 
-.favorite-btn:disabled{
+.favorite-btn:disabled,
+.request-btn:disabled{
  opacity:.6;
  cursor:wait;
+}
+
+.login-box{
+ max-width:430px;
+ margin:30px auto;
+ padding:25px;
+ background:white;
+ border-radius:13px;
+ text-align:center;
+ box-shadow:0 3px 12px #0001;
+}
+
+.login-link{
+ display:inline-block;
+ padding:13px 22px;
+ margin-top:15px;
+ background:#e99020;
+ color:white;
+ text-decoration:none;
+ border-radius:8px;
+ font-weight:bold;
 }
 
 footer{
@@ -193,7 +237,20 @@ footer{
 
 <h2>🏠 उपलब्ध प्रॉपर्टीज</h2>
 
-<div id="status">प्रॉपर्टीज लोड हो रही हैं...</div>
+<div id="status">
+लॉगिन की जाँच हो रही है...
+</div>
+
+<div id="loginBox" class="login-box" hidden>
+<h3>JANSETU सदस्य बनें</h3>
+<p>
+सभी प्रॉपर्टीज देखने के लिए पहले अपना अकाउंट बनाएं या Google से लॉगिन करें।
+</p>
+<a href="index.html" class="login-link">
+Google से लॉगिन करें
+</a>
+</div>
+
 <div id="properties"></div>
 
 <footer>
@@ -209,16 +266,21 @@ footer{
 const SUPABASE_URL =
 "https://mvxqjhaiqgvbllljkgso.supabase.co";
 
-const SUPABASE_ANON_KEY =
+const SUPABASE_KEY =
 "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
 
 const db = supabase.createClient(
  SUPABASE_URL,
- SUPABASE_ANON_KEY
+ SUPABASE_KEY
 );
+
+const statusBox = document.getElementById("status");
+const container = document.getElementById("properties");
+const loginBox = document.getElementById("loginBox");
 
 let currentUser = null;
 let favoriteIds = new Set();
+let loadNumber = 0;
 
 // SAFE TEXT
 
@@ -235,53 +297,74 @@ function safe(value){
 // PHOTO LIST
 
 function getPhotos(value){
+
  if(!value) return [];
 
  try{
+
   const data = typeof value === "string"
    ? JSON.parse(value)
    : value;
 
   return Array.isArray(data) ? data : [];
+
  }catch(error){
+
   return [];
+
  }
 }
 
 // VALID PHOTO URL
 
 function validPhoto(url){
+
  try{
+
   const u = new URL(url);
-  return u.protocol === "https:" || u.protocol === "http:";
+
+  return u.protocol === "https:";
+
  }catch(error){
+
   return false;
+
  }
 }
 
-// LOAD LOGIN AND FAVORITES
+// SHOW LOGIN SCREEN
+
+function showLogin(){
+
+ currentUser = null;
+ favoriteIds.clear();
+
+ container.innerHTML = "";
+
+ loginBox.hidden = false;
+
+ statusBox.textContent =
+ "प्रॉपर्टीज देखने के लिए लॉगिन जरूरी है।";
+
+}
+
+// LOAD FAVORITES
 
 async function loadFavorites(){
 
- const {data,error} = await db.auth.getSession();
-
- if(error) throw error;
-
- currentUser = data.session?.user || null;
  favoriteIds.clear();
 
- if(!currentUser) return;
-
- const result = await db
+ const {data,error} = await db
   .from("favorites")
   .select("property_id")
   .eq("user_id",currentUser.id);
 
- if(result.error) throw result.error;
+ if(error) throw error;
 
- (result.data || []).forEach(item=>{
+ (data || []).forEach(item=>{
   favoriteIds.add(String(item.property_id));
  });
+
 }
 
 // FAVORITE BUTTON
@@ -305,12 +388,12 @@ function favoriteButton(id){
 
 async function toggleFavorite(button){
 
- const id = button.dataset.favoriteId;
-
  if(!currentUser){
-  alert("कृपया पहले Google से लॉगिन करें।");
+  showLogin();
   return;
  }
+
+ const id = button.dataset.favoriteId;
 
  button.disabled = true;
 
@@ -340,12 +423,18 @@ async function toggleFavorite(button){
    if(error) throw error;
 
    favoriteIds.add(String(id));
+
   }
 
   const active = favoriteIds.has(String(id));
 
   button.classList.toggle("active",active);
-  button.setAttribute("aria-pressed",String(active));
+
+  button.setAttribute(
+   "aria-pressed",
+   String(active)
+  );
+
   button.textContent = active
    ? "❤️ पसंदीदा में सेव है"
    : "🤍 पसंदीदा में जोड़ें";
@@ -353,24 +442,30 @@ async function toggleFavorite(button){
  }catch(error){
 
   console.error("FAVORITE ERROR:",error);
-  alert("पसंदीदा में बदलाव नहीं हो पाया। कृपया दोबारा कोशिश करें।");
+
+  alert(
+   "पसंदीदा में बदलाव नहीं हो पाया। कृपया दोबारा कोशिश करें।"
+  );
 
  }finally{
+
   button.disabled = false;
+
  }
+
 }
 
-// BUTTON CLICK
-// SEND PURCHASE REQUEST
+// PURCHASE REQUEST
 
 async function sendPurchaseRequest(button){
 
  if(!currentUser){
-  alert("कृपया पहले Google से लॉगिन करें।");
+  showLogin();
   return;
  }
 
  const propertyId = button.dataset.requestId;
+
  button.disabled = true;
 
  try{
@@ -397,19 +492,29 @@ async function sendPurchaseRequest(button){
 
   if(error) throw error;
 
-  alert("आपकी Purchase Request सफलतापूर्वक भेज दी गई है।");
+  alert(
+   "आपकी Purchase Request सफलतापूर्वक भेज दी गई है।"
+  );
 
  }catch(error){
 
   console.error("PURCHASE REQUEST ERROR:",error);
-  alert("Request नहीं भेजी जा सकी। कृपया दोबारा कोशिश करें।");
+
+  alert(
+   "Request नहीं भेजी जा सकी। कृपया दोबारा कोशिश करें।"
+  );
 
  }finally{
+
   button.disabled = false;
+
  }
+
 }
-document.getElementById("properties")
-.addEventListener("click",event=>{
+
+// BUTTON EVENTS
+
+container.addEventListener("click",event=>{
 
  const favorite = event.target.closest(".favorite-btn");
 
@@ -423,27 +528,53 @@ document.getElementById("properties")
  if(request){
   sendPurchaseRequest(request);
  }
+
 });
 
 // LOAD ALL PROPERTIES
 
 async function loadProperties(){
 
- const status = document.getElementById("status");
- const container = document.getElementById("properties");
+ const thisLoad = ++loadNumber;
 
- status.textContent = "प्रॉपर्टीज लोड हो रही हैं...";
  container.innerHTML = "";
+ loginBox.hidden = true;
+
+ statusBox.textContent =
+ "प्रॉपर्टीज लोड हो रही हैं...";
 
  try{
 
+  // पहले लॉगिन जाँच
+
+  const {
+   data: {user},
+   error:authError
+  } = await db.auth.getUser();
+
+  if(thisLoad !== loadNumber) return;
+
+  if(authError || !user){
+
+   showLogin();
+   return;
+
+  }
+
+  currentUser = user;
+
+  // अब Favorites और Properties लोड होंगे
+
   await loadFavorites();
+
+  if(thisLoad !== loadNumber) return;
 
   const [propertyResult,contactResult] =
   await Promise.all([
 
    db.from("properties")
     .select("*")
+    .eq("status","active")
     .order("created_at",{ascending:false}),
 
    db.from("public_property_contacts")
@@ -451,24 +582,35 @@ async function loadProperties(){
 
   ]);
 
+  if(thisLoad !== loadNumber) return;
+
   if(propertyResult.error) throw propertyResult.error;
+
   if(contactResult.error) throw contactResult.error;
 
   const properties = propertyResult.data || [];
+
   const contacts = contactResult.data || [];
 
   const contactMap = Object.create(null);
 
   contacts.forEach(contact=>{
+
    contactMap[contact.property_id] = contact;
+
   });
 
   if(properties.length === 0){
-   status.textContent = "अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
+
+   statusBox.textContent =
+    "अभी कोई प्रॉपर्टी उपलब्ध नहीं है।";
+
    return;
+
   }
 
-  status.textContent = properties.length + " प्रॉपर्टीज उपलब्ध हैं।";
+  statusBox.textContent =
+   properties.length + " प्रॉपर्टीज उपलब्ध हैं।";
 
   container.innerHTML = properties.map(p=>{
 
@@ -485,16 +627,19 @@ async function loadProperties(){
     galleryHTML = `
     <div class="gallery">
     ${photos.map(photo=>`
-     <img src="${safe(photo)}"
+     <img
+      src="${safe(photo)}"
       alt="JANSETU Property Photo"
       loading="lazy">
     `).join("")}
     </div>
-    <div class="photo-note">${photos.length} फोटो उपलब्ध</div>
+
+    <div class="photo-note">
+    ${photos.length} फोटो उपलब्ध
+    </div>
     `;
 
-   
-}else{
+   }else{
 
     galleryHTML = `
     <div class="no-photo">
@@ -502,7 +647,6 @@ async function loadProperties(){
     </div>
     `;
 
-   
    }
 
    const ownerName =
@@ -510,12 +654,25 @@ async function loadProperties(){
     ? safe(contact.contact_name)
     : "जानकारी उपलब्ध नहीं";
 
-   
-const phoneHTML =
- contact && contact.contact_phone
- ? `<p class="phone">📞 मोबाइल: ${safe(contact.contact_phone)}</p>
- <a class="action-btn call-btn" href="tel:${safe(contact.contact_phone)}">📞 मालिक से संपर्क करें</a>`
- : `<p>🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।</p>`;
+   const phoneHTML =
+    contact && contact.contact_phone
+    ? `
+    <p class="phone">
+    📞 मोबाइल: ${safe(contact.contact_phone)}
+    </p>
+
+    <a
+     class="action-btn call-btn"
+     href="tel:${safe(contact.contact_phone)}">
+     📞 मालिक से संपर्क करें
+    </a>
+    `
+    : `
+    <p>
+    🔒 मोबाइल नंबर सार्वजनिक नहीं किया गया है।
+    </p>
+    `;
+
    const listingType =
     p.listing_type === "sale"
     ? "बेचने के लिए"
@@ -538,24 +695,38 @@ const phoneHTML =
      </div>
 
      <p>🏠 प्रकार: ${safe(p.property_type)}</p>
+
      <p>📍 शहर: ${safe(p.city)}</p>
+
      <p>📌 जगह: ${safe(p.location)}</p>
-     <p>📐 क्षेत्रफल: ${safe(p.area)} ${safe(p.area_unit)}</p>
+
+     <p>
+     📐 क्षेत्रफल:
+     ${safe(p.area)} ${safe(p.area_unit)}
+     </p>
+
      <p>📋 स्थिति: ${listingType}</p>
+
      <p>📝 विवरण: ${safe(p.description)}</p>
 
      <div class="contact">
+
       <p>👤 मालिक: ${ownerName}</p>
+
       ${phoneHTML}
+
      </div>
 
      ${favoriteButton(p.id)}
-<button
- class="action-btn request-btn"
- data-request-id="${safe(p.id)}">
- 📩 Purchase Request भेजें
-</button>
+
+     <button
+      class="action-btn request-btn"
+      data-request-id="${safe(p.id)}">
+      📩 Purchase Request भेजें
+     </button>
+
     </div>
+
    </div>
 
    `;
@@ -566,9 +737,15 @@ const phoneHTML =
 
   console.error("JANSETU ERROR:",error);
 
-  status.textContent =
+  if(thisLoad !== loadNumber) return;
+
+  container.innerHTML = "";
+
+  statusBox.textContent =
    "प्रॉपर्टीज लोड नहीं हो पाईं। Supabase सेटिंग जाँचें।";
+
  }
+
 }
 
 // AUTH CHANGE
@@ -577,14 +754,19 @@ db.auth.onAuthStateChange((event,session)=>{
 
  currentUser = session?.user || null;
 
- loadProperties();
+ // Auth callback के बाद अलग task में लोड करें
+
+ setTimeout(()=>{
+  loadProperties();
+ },0);
 
 });
 
-// START
+// INITIAL LOAD
 
 loadProperties();
 
 </script>
+
 </body>
 </html>
