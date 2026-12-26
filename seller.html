@@ -1,107 +1,45 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JANSETU - विक्रेता अकाउंट</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f3f6fb;
- color:#183153;
-}
-header{
- background:#102c54;
- color:white;
- padding:16px;
- text-align:center;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#183153}
+header{background:#102c54;color:white;padding:16px;text-align:center}
 header h2{margin:0 0 5px}
-nav{
- background:white;
- padding:12px 5px;
- display:flex;
- justify-content:center;
- flex-wrap:wrap;
- gap:15px;
-}
-nav a{
- color:#17385f;
- text-decoration:none;
- font-weight:bold;
- font-size:14px;
-}
-.container{
- max-width:850px;
- margin:20px auto;
- padding:12px;
-}
-.card{
- background:white;
- border-radius:12px;
- padding:17px;
- margin-bottom:17px;
- box-shadow:0 2px 9px #00000010;
-}
+nav{background:white;padding:12px 5px;display:flex;justify-content:center;flex-wrap:wrap;gap:15px}
+nav a{color:#17385f;text-decoration:none;font-weight:bold;font-size:14px}
+.container{max-width:850px;margin:20px auto;padding:12px}
+.card{background:white;border-radius:12px;padding:17px;margin-bottom:17px;box-shadow:0 2px 9px #00000010}
 h2,h3{color:#17385f}
-button{
- border:0;
- padding:11px 15px;
- border-radius:8px;
- font-size:14px;
- font-weight:bold;
- cursor:pointer;
- margin:5px 4px 5px 0;
-}
+button{border:0;padding:11px 15px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;margin:5px 4px 5px 0}
+button:disabled{opacity:.6}
 .orange{background:#f59e0b;color:#172b4d}
 .blue{background:#174578;color:white}
 .red{background:#dc3545;color:white}
 .green{background:#16834a;color:white}
-input,textarea{
- width:100%;
- padding:12px;
- border:1px solid #ccd5e0;
- border-radius:8px;
- margin:6px 0 12px;
- font-size:15px;
-}
-.property{
- border:1px solid #e1e7ef;
- border-radius:10px;
- padding:13px;
- margin:15px 0;
-}
-.property img{
- width:100%;
- max-height:240px;
- object-fit:cover;
- border-radius:9px;
-}
-.price{
- color:#087b42;
- font-size:20px;
- font-weight:bold;
-}
+input,textarea{width:100%;padding:12px;border:1px solid #ccd5e0;border-radius:8px;margin:6px 0 12px;font-size:15px}
+label{display:block;font-weight:bold;margin-top:8px}
+.property{border:1px solid #e1e7ef;border-radius:10px;padding:13px;margin:15px 0}
+.property img{width:100%;max-height:240px;object-fit:cover;border-radius:9px}
+.price{color:#087b42;font-size:20px;font-weight:bold}
 .info{line-height:1.8;font-size:14px}
 .muted{color:#777;font-size:13px}
-footer{
- text-align:center;
- padding:22px;
- color:#666;
- font-size:13px;
-}
-.hidden{display:none}
+.hidden{display:none!important}
+#editForm{border:2px solid #f59e0b}
+.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.photo-item{border:1px solid #ddd;border-radius:9px;padding:7px;min-width:0}
+.photo-item img{width:100%;height:125px;object-fit:cover;border-radius:6px}
+.photo-item button{width:100%;margin:5px 0 0}
+footer{text-align:center;padding:22px;color:#666;font-size:13px}
 </style>
 </head>
 
 <body>
-
 <header>
 <h2>JANSETU</h2>
 <div>हर संपत्ति का सही साथी।</div>
@@ -116,20 +54,12 @@ footer{
 </nav>
 
 <div class="container">
-
 <div class="card">
 <h2>🏠 मेरा विक्रेता अकाउंट</h2>
 <p>अपनी जोड़ी हुई प्रॉपर्टीज़ यहाँ देखें और मैनेज करें।</p>
-
 <div id="account">अकाउंट चेक हो रहा है...</div>
-
-<button id="loginBtn" class="orange hidden">
-Google से लॉगिन करें
-</button>
-
-<button id="logoutBtn" class="blue hidden">
-लॉगआउट
-</button>
+<button id="loginBtn" class="orange hidden">Google से लॉगिन करें</button>
+<button id="logoutBtn" class="blue hidden">लॉगआउट</button>
 </div>
 
 <div class="card">
@@ -138,6 +68,51 @@ Google से लॉगिन करें
 <div id="myProperties"></div>
 </div>
 
+<div class="card hidden" id="editForm">
+<h2>✏️ प्रॉपर्टी एडिट करें</h2>
+<p class="muted">अपनी प्रॉपर्टी की जानकारी बदलें।</p>
+
+<form id="propertyEditForm">
+<label>प्रॉपर्टी का नाम</label>
+<input id="editTitle" required maxlength="150">
+
+<label>कीमत (₹)</label>
+<input id="editPrice" type="number" min="0" required>
+
+<label>प्रॉपर्टी का प्रकार</label>
+<input id="editType" required>
+
+<label>लिस्टिंग स्थिति (sale/rent)</label>
+<input id="editListing" required>
+
+<label>शहर</label>
+<input id="editCity" required>
+
+<label>जगह / मोहल्ला</label>
+<input id="editLocation" required>
+
+<label>क्षेत्रफल</label>
+<input id="editArea">
+
+<label>क्षेत्रफल की इकाई</label>
+<input id="editAreaUnit">
+
+<label>प्रॉपर्टी का विवरण</label>
+<textarea id="editDescription" rows="4"></textarea>
+
+<hr>
+<h3>📸 प्रॉपर्टी की फोटो</h3>
+<p class="muted">मौजूदा फोटो हटाएँ या नई फोटो जोड़ें। अधिकतम कुल 5 फोटो।</p>
+<div id="photoEditor" class="photo-grid"></div>
+
+<label>नई फोटो जोड़ें</label>
+<input type="file" id="newPropertyImages" accept="image/jpeg,image/png,image/webp" multiple>
+<p id="photoCount" class="muted"></p>
+
+<button type="submit" id="saveEditBtn" class="green">💾 बदलाव सुरक्षित करें</button>
+<button type="button" id="cancelEditBtn" class="red">रद्द करें</button>
+</form>
+</div>
 </div>
 
 <footer>
@@ -147,59 +122,47 @@ Farrukhabad | Fatehgarh | Uttar Pradesh
 </footer>
 
 <script>
-const SUPABASE_URL =
-"https://mvxqjhaiqgvbllljkgso.supabase.co";
+const SUPABASE_URL="https://mvxqjhaiqgvbllljkgso.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
 
-const SUPABASE_ANON_KEY =
-"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
-const db = supabase.createClient(
-SUPABASE_URL,
-SUPABASE_ANON_KEY
-);
+let currentUser=null;
+let editingPropertyId=null;
+let existingPhotos=[];
+let newPhotos=[];
 
-let currentUser = null;
+const MAX_PHOTOS=5;
+const MAX_SIZE=5*1024*1024;
+const ALLOWED_TYPES=["image/jpeg","image/png","image/webp"];
 
 function safe(value){
- return String(value ?? "").replace(/[&<>"']/g,function(ch){
-  return {
-   "&":"&amp;",
-   "<":"&lt;",
-   ">":"&gt;",
-   '"':"&quot;",
-   "'":"&#39;"
-  }[ch];
- });
+ return String(value??"").replace(/[&<>"']/g,ch=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[ch]));
 }
 
 function getPhotos(value){
- if(Array.isArray(value)) return value;
-
- if(typeof value === "string"){
+ if(Array.isArray(value))return value;
+ if(typeof value==="string"){
   try{
-   const parsed = JSON.parse(value);
-   return Array.isArray(parsed) ? parsed : [];
-  }catch(e){
-   return [];
-  }
+   const parsed=JSON.parse(value);
+   return Array.isArray(parsed)?parsed:[];
+  }catch(e){return [];}
  }
  return [];
 }
 
 function validPhoto(url){
- return typeof url === "string" &&
- /^https?:\/\//i.test(url);
+ return typeof url==="string"&&/^https?:\/\//i.test(url);
 }
 
 async function login(){
- const {error} = await db.auth.signInWithOAuth({
+ const {error}=await db.auth.signInWithOAuth({
   provider:"google",
-  options:{
-   redirectTo:window.location.href
-  }
+  options:{redirectTo:window.location.href}
  });
-
- if(error) alert("Login नहीं हो सका: "+error.message);
+ if(error)alert("Login नहीं हो सका: "+error.message);
 }
 
 async function logout(){
@@ -207,235 +170,296 @@ async function logout(){
  location.reload();
 }
 
-document.getElementById("loginBtn")
-.addEventListener("click",login);
-
-document.getElementById("logoutBtn")
-.addEventListener("click",logout);
+document.getElementById("loginBtn").addEventListener("click",login);
+document.getElementById("logoutBtn").addEventListener("click",logout);
 
 async function checkAccount(){
+ const {data,error}=await db.auth.getUser();
 
- const {data,error} = await db.auth.getUser();
-
- if(error || !data.user){
-  currentUser = null;
-
-  document.getElementById("account").innerHTML =
-  "अपनी प्रॉपर्टीज़ देखने के लिए Google से लॉगिन करें।";
-
-  document.getElementById("loginBtn")
-  .classList.remove("hidden");
-
-  document.getElementById("logoutBtn")
-  .classList.add("hidden");
-
-  document.getElementById("myProperties").innerHTML = "";
-
-  document.getElementById("status").textContent =
-  "लॉगिन करने के बाद आपकी प्रॉपर्टीज़ दिखाई देंगी।";
-
+ if(error||!data.user){
+  currentUser=null;
+  document.getElementById("account").textContent="अपनी प्रॉपर्टीज़ देखने के लिए Google से लॉगिन करें।";
+  document.getElementById("loginBtn").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
+  document.getElementById("myProperties").innerHTML="";
+  document.getElementById("status").textContent="लॉगिन करने के बाद आपकी प्रॉपर्टीज़ दिखाई देंगी।";
   return;
  }
 
- currentUser = data.user;
-
- document.getElementById("account").innerHTML =
- "✅ लॉगिन ईमेल: <b>"+safe(currentUser.email)+"</b>";
-
- document.getElementById("loginBtn")
- .classList.add("hidden");
-
- document.getElementById("logoutBtn")
- .classList.remove("hidden");
-
+ currentUser=data.user;
+ document.getElementById("account").innerHTML="✅ लॉगिन ईमेल: <b>"+safe(currentUser.email)+"</b>";
+ document.getElementById("loginBtn").classList.add("hidden");
+ document.getElementById("logoutBtn").classList.remove("hidden");
  await loadMyProperties();
 }
 
 async function loadMyProperties(){
+ const status=document.getElementById("status");
+ const container=document.getElementById("myProperties");
+ if(!currentUser)return;
 
- const status = document.getElementById("status");
- const container = document.getElementById("myProperties");
+ status.textContent="आपकी प्रॉपर्टीज़ लोड हो रही हैं...";
+ container.innerHTML="";
 
- if(!currentUser) return;
-
- status.textContent = "आपकी प्रॉपर्टीज़ लोड हो रही हैं...";
- container.innerHTML = "";
-
- const {data:properties,error} = await db
- .from("properties")
- .select("*")
- .eq("owner_id",currentUser.id)
+ const {data:properties,error}=await db.from("properties")
+ .select("*").eq("owner_id",currentUser.id)
  .order("created_at",{ascending:false});
 
- if(error){
-  status.textContent =
-  "प्रॉपर्टीज़ लोड नहीं हुईं: "+error.message;
-  return;
+ if(error){status.textContent="प्रॉपर्टीज़ लोड नहीं हुईं: "+error.message;return;}
+ if(!properties||properties.length===0){
+  status.textContent="अभी आपकी कोई प्रॉपर्टी नहीं मिली.";return;
  }
 
- if(!properties || properties.length === 0){
-  status.textContent = "अभी आपकी कोई प्रॉपर्टी नहीं मिली।";
-  return;
- }
+ const ids=properties.map(p=>p.id);
+ const {data:contacts}=await db.from("public_property_contacts")
+ .select("property_id,contact_name,contact_phone").in("property_id",ids);
 
- const ids = properties.map(p => p.id);
+ const contactMap={};
+ (contacts||[]).forEach(c=>contactMap[c.property_id]=c);
 
- const {data:contacts} = await db
- .from("public_property_contacts")
- .select("property_id,contact_name,contact_phone")
- .in("property_id",ids);
-
- const contactMap = {};
-
- (contacts || []).forEach(c=>{
-  contactMap[c.property_id] = c;
- });
-
- status.textContent =
- properties.length+" आपकी प्रॉपर्टीज़ मिलीं।";
+ status.textContent=properties.length+" आपकी प्रॉपर्टीज़ मिलीं।";
 
  properties.forEach(p=>{
+  const photos=getPhotos(p.image_urls).filter(validPhoto);
+  const contact=contactMap[p.id];
+  const div=document.createElement("div");
+  div.className="property";
 
-  const photos = getPhotos(p.image_urls);
-  const photo = photos.find(validPhoto);
-  const contact = contactMap[p.id];
-
-  const div = document.createElement("div");
-  div.className = "property";
-
-  div.innerHTML = `
-   ${photo
-    ? `<img src="${safe(photo)}" alt="Property Photo">`
-    : `<p class="muted">प्रॉपर्टी की फोटो उपलब्ध नहीं</p>`
-   }
-
+  div.innerHTML=`
+   ${photos.length?`<img src="${safe(photos[0])}" alt="Property Photo">`:`<p class="muted">प्रॉपर्टी की फोटो उपलब्ध नहीं</p>`}
    <h3>${safe(p.title)}</h3>
-
    <div class="price">₹${safe(p.price)}</div>
-
    <div class="info">
-    🏠 प्रकार: ${safe(p.property_type)}<br>
-    📍 शहर: ${safe(p.city)}<br>
-    📌 जगह: ${safe(p.location)}<br>
-    📐 क्षेत्रफल: ${safe(p.area)} ${safe(p.area_unit)}<br>
-    📋 स्थिति: ${safe(p.listing_type)}<br>
-    📝 विवरण: ${safe(p.description)}
+   🏠 प्रकार: ${safe(p.property_type)}<br>
+   📍 शहर: ${safe(p.city)}<br>
+   📌 जगह: ${safe(p.location)}<br>
+   📐 क्षेत्रफल: ${safe(p.area)} ${safe(p.area_unit)}<br>
+   📋 स्थिति: ${safe(p.listing_type)}<br>
+   📝 विवरण: ${safe(p.description)}
    </div>
-
-   ${contact ? `
-    <p>👤 मालिक: ${safe(contact.contact_name)}</p>
-    ${contact.contact_phone
-     ? `<p>📞 मोबाइल: ${safe(contact.contact_phone)}</p>`
-     : ""
-    }
-   ` : ""}
-
-   <button class="orange edit-btn"
-    data-id="${safe(p.id)}">
-    ✏️ प्रॉपर्टी एडिट करें
-   </button>
-
-   <button class="red delete-btn"
-    data-id="${safe(p.id)}">
-    🗑️ प्रॉपर्टी डिलीट करें
-   </button>
+   ${contact?`<p>👤 मालिक: ${safe(contact.contact_name)}</p>${contact.contact_phone?`<p>📞 मोबाइल: ${safe(contact.contact_phone)}</p>`:""}`:""}
+   <button class="orange edit-btn" data-id="${safe(p.id)}">✏️ प्रॉपर्टी एडिट करें</button>
+   <button class="red delete-btn" data-id="${safe(p.id)}">🗑️ प्रॉपर्टी डिलीट करें</button>
   `;
-
   container.appendChild(div);
  });
 }
 
 async function editProperty(id){
+ const {data:property,error}=await db.from("properties")
+ .select("*").eq("id",id).eq("owner_id",currentUser.id).single();
 
- const {data:property,error} = await db
- .from("properties")
- .select("*")
- .eq("id",id)
- .eq("owner_id",currentUser.id)
- .single();
+ if(error||!property){alert("प्रॉपर्टी नहीं मिली: "+(error?.message||""));return;}
 
- if(error || !property){
-  alert("प्रॉपर्टी नहीं मिली।");
-  return;
- }
+ editingPropertyId=id;
+ document.getElementById("editTitle").value=property.title||"";
+ document.getElementById("editPrice").value=property.price??"";
+ document.getElementById("editType").value=property.property_type||"";
+ document.getElementById("editListing").value=property.listing_type||"";
+ document.getElementById("editCity").value=property.city||"";
+ document.getElementById("editLocation").value=property.location||"";
+ document.getElementById("editArea").value=property.area??"";
+ document.getElementById("editAreaUnit").value=property.area_unit||"";
+ document.getElementById("editDescription").value=property.description||"";
 
- const title = prompt("प्रॉपर्टी का नाम:",property.title);
- if(title === null) return;
+ existingPhotos=getPhotos(property.image_urls).filter(validPhoto);
+ newPhotos=[];
+ document.getElementById("newPropertyImages").value="";
+ renderPhotoEditor();
 
- const price = prompt("कीमत:",property.price);
- if(price === null) return;
-
- const city = prompt("शहर:",property.city);
- if(city === null) return;
-
- const location = prompt("जगह:",property.location);
- if(location === null) return;
-
- const description = prompt("विवरण:",property.description || "");
- if(description === null) return;
-
- if(!title.trim() || !price.trim()){
-  alert("प्रॉपर्टी का नाम और कीमत जरूरी हैं।");
-  return;
- }
-
- const {error:updateError} = await db
- .from("properties")
- .update({
-  title:title.trim(),
-  price:price.trim(),
-  city:city.trim(),
-  location:location.trim(),
-  description:description.trim()
- })
- .eq("id",id)
- .eq("owner_id",currentUser.id);
-
- if(updateError){
-  alert("अपडेट नहीं हुआ: "+updateError.message);
-  return;
- }
-
- alert("प्रॉपर्टी सफलतापूर्वक अपडेट हो गई।");
- await loadMyProperties();
+ const form=document.getElementById("editForm");
+ form.classList.remove("hidden");
+ form.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-async function deleteProperty(id){
+function renderPhotoEditor(){
+ const container=document.getElementById("photoEditor");
+ container.innerHTML="";
 
- const confirmDelete = confirm(
-  "क्या आप सच में यह प्रॉपर्टी डिलीट करना चाहते हैं?"
- );
+ existingPhotos.forEach((url,index)=>{
+  const item=document.createElement("div");
+  item.className="photo-item";
+  item.innerHTML=`<img src="${safe(url)}" alt="पुरानी फोटो"><p class="muted">पुरानी फोटो ${index+1}</p><button type="button" class="red remove-old-photo" data-index="${index}">फोटो हटाएँ</button>`;
+  container.appendChild(item);
+ });
 
- if(!confirmDelete) return;
+ newPhotos.forEach((file,index)=>{
+  const item=document.createElement("div");
+  item.className="photo-item";
+  const img=document.createElement("img");
+  const previewURL=URL.createObjectURL(file);
+  img.src=previewURL;
+  img.alt="नई फोटो";
+  const caption=document.createElement("p");
+  caption.className="muted";
+  caption.textContent="नई फोटो "+(index+1);
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.className="red remove-new-photo";
+  remove.dataset.index=index;
+  remove.textContent="फोटो हटाएँ";
+  item.append(img,caption,remove);
+  container.appendChild(item);
+ });
 
- const {error} = await db
- .from("properties")
- .delete()
- .eq("id",id)
- .eq("owner_id",currentUser.id);
+ document.getElementById("photoCount").textContent="कुल फोटो: "+(existingPhotos.length+newPhotos.length)+"/5";
+}
 
- if(error){
-  alert("डिलीट नहीं हुआ: "+error.message);
-  return;
+document.getElementById("photoEditor").addEventListener("click",function(event){
+ const oldButton=event.target.closest(".remove-old-photo");
+ const newButton=event.target.closest(".remove-new-photo");
+
+ if(oldButton){existingPhotos.splice(Number(oldButton.dataset.index),1);renderPhotoEditor();}
+ if(newButton){newPhotos.splice(Number(newButton.dataset.index),1);renderPhotoEditor();}
+});
+
+document.getElementById("newPropertyImages").addEventListener("change",function(){
+ const files=Array.from(this.files||[]);
+
+ if(existingPhotos.length+newPhotos.length+files.length>MAX_PHOTOS){
+  alert("एक प्रॉपर्टी में अधिकतम 5 फोटो ही रख सकते हैं।");
+  this.value="";return;
  }
+
+ for(const file of files){
+  if(!ALLOWED_TYPES.includes(file.type)){
+   alert("केवल JPG, PNG और WebP फोटो स्वीकार हैं।");
+   this.value="";return;
+  }
+  if(file.size>MAX_SIZE){
+   alert("हर फोटो अधिकतम 5 MB की होनी चाहिए।");
+   this.value="";return;
+  }
+ }
+
+ newPhotos.push(...files);
+ this.value="";
+ renderPhotoEditor();
+});
+
+async function uploadNewPhotos(files){
+ const urls=[];
+ const paths=[];
+
+ for(const file of files){
+  const extension=file.name.split(".").pop().toLowerCase();
+  const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+
+  const {error:uploadError}=await db.storage.from("property-photos")
+  .upload(path,file,{contentType:file.type,upsert:false});
+
+  if(uploadError){
+   if(paths.length)await db.storage.from("property-photos").remove(paths);
+   throw new Error("फोटो अपलोड नहीं हुई: "+uploadError.message);
+  }
+
+  paths.push(path);
+  const {data}=db.storage.from("property-photos").getPublicUrl(path);
+  urls.push(data.publicUrl);
+ }
+
+ return {urls,paths};
+}
+
+document.getElementById("propertyEditForm").addEventListener("submit",async function(event){
+ event.preventDefault();
+
+ if(!currentUser||!editingPropertyId){
+  alert("लॉगिन या प्रॉपर्टी की जानकारी उपलब्ध नहीं है।");return;
+ }
+
+ const title=document.getElementById("editTitle").value.trim();
+ const price=document.getElementById("editPrice").value;
+ const numericPrice=Number(price);
+
+ if(!title||price===""||!Number.isFinite(numericPrice)||numericPrice<0){
+  alert("प्रॉपर्टी का नाम और सही कीमत जरूरी है।");return;
+ }
+
+ if(existingPhotos.length+newPhotos.length>MAX_PHOTOS){
+  alert("अधिकतम 5 फोटो ही रख सकते हैं।");return;
+ }
+
+ const saveButton=document.getElementById("saveEditBtn");
+ saveButton.disabled=true;
+ saveButton.textContent="कृपया प्रतीक्षा करें...";
+
+ let uploadedPaths=[];
+
+ try{
+  let uploadedUrls=[];
+
+  if(newPhotos.length){
+   const result=await uploadNewPhotos(newPhotos);
+   uploadedUrls=result.urls;
+   uploadedPaths=result.paths;
+  }
+
+  const finalPhotos=[...existingPhotos,...uploadedUrls];
+
+  const updateData={
+   title:title,
+   price:numericPrice,
+   property_type:document.getElementById("editType").value.trim(),
+   listing_type:document.getElementById("editListing").value.trim(),
+   city:document.getElementById("editCity").value.trim(),
+   location:document.getElementById("editLocation").value.trim(),
+   area:document.getElementById("editArea").value.trim(),
+   area_unit:document.getElementById("editAreaUnit").value.trim(),
+   description:document.getElementById("editDescription").value.trim(),
+   image_urls:JSON.stringify(finalPhotos)
+  };
+
+  const {error}=await db.from("properties").update(updateData)
+  .eq("id",editingPropertyId).eq("owner_id",currentUser.id);
+
+  if(error){
+   if(uploadedPaths.length)await db.storage.from("property-photos").remove(uploadedPaths);
+   throw new Error("अपडेट नहीं हुआ: "+error.message);
+  }
+
+  alert("✅ प्रॉपर्टी सफलतापूर्वक अपडेट हो गई!");
+  closeEditForm();
+  await loadMyProperties();
+
+ }catch(error){
+  alert(error.message||"अपडेट नहीं हो सका।");
+ }finally{
+  saveButton.disabled=false;
+  saveButton.textContent="💾 बदलाव सुरक्षित करें";
+ }
+});
+
+function closeEditForm(){
+ editingPropertyId=null;
+ existingPhotos=[];
+ newPhotos=[];
+ document.getElementById("propertyEditForm").reset();
+ document.getElementById("photoEditor").innerHTML="";
+ document.getElementById("editForm").classList.add("hidden");
+}
+
+document.getElementById("cancelEditBtn").addEventListener("click",closeEditForm);
+
+async function deleteProperty(id){
+ const confirmed=confirm("क्या आप सच में यह प्रॉपर्टी डिलीट करना चाहते हैं?");
+ if(!confirmed)return;
+
+ const {error}=await db.from("properties").delete()
+ .eq("id",id).eq("owner_id",currentUser.id);
+
+ if(error){alert("डिलीट नहीं हुआ: "+error.message);return;}
 
  alert("प्रॉपर्टी डिलीट हो गई।");
  await loadMyProperties();
 }
 
-document.getElementById("myProperties")
-.addEventListener("click",function(event){
+document.getElementById("myProperties").addEventListener("click",function(event){
+ const editButton=event.target.closest(".edit-btn");
+ const deleteButton=event.target.closest(".delete-btn");
 
- const editButton = event.target.closest(".edit-btn");
- const deleteButton = event.target.closest(".delete-btn");
-
- if(editButton){
-  editProperty(editButton.dataset.id);
- }
-
- if(deleteButton){
-  deleteProperty(deleteButton.dataset.id);
- }
+ if(editButton)editProperty(editButton.dataset.id);
+ if(deleteButton)deleteProperty(deleteButton.dataset.id);
 });
 
 db.auth.onAuthStateChange(()=>{
@@ -444,6 +468,5 @@ db.auth.onAuthStateChange(()=>{
 
 checkAccount();
 </script>
-
 </body>
 </html>
