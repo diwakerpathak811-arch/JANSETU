@@ -332,7 +332,108 @@ async function checkAccount(){
  document.getElementById("logoutBtn").classList.remove("hidden");
 
  await loadMyProperties();
-await loadSellerRequests();
+
+async function loadSellerRequests(){
+
+ const box = document.getElementById("sellerRequests");
+
+ if(!box) return;
+
+ box.innerHTML = "Purchase Requests लोड हो रही हैं...";
+
+ try{
+
+  const {data,error} = await supabase
+   .from("purchase_requests")
+   .select(`
+    id,
+    user_id,
+    property_id,
+    budget_min,
+    budget_max,
+    description,
+    created_at,
+    properties!inner(
+     owner_id,
+     title,
+     price
+    ),
+    profiles(
+     full_name,
+     phone,
+     city
+    )
+   `)
+   .eq("properties.owner_id",currentUser.id)
+   .order("created_at",{ascending:false});
+
+  if(error) throw error;
+
+  if(!data || data.length===0){
+   box.innerHTML = "अभी आपकी प्रॉपर्टीज़ पर कोई Purchase Request नहीं आई है।";
+   return;
+  }
+
+  box.innerHTML = data.map(r=>{
+
+   const buyer = r.profiles || {};
+   const property = r.properties || {};
+
+   const safe = value => String(value ?? "जानकारी उपलब्ध नहीं")
+    .replace(/[&<>"']/g, ch => ({
+     "&":"&amp;",
+     "<":"&lt;",
+     ">":"&gt;",
+     '"':"&quot;",
+     "'":"&#39;"
+    }[ch]));
+
+   return `
+    <div class="info">
+
+     <h3>🏠 ${safe(property.title)}</h3>
+
+     <p>💰 प्रॉपर्टी कीमत: ₹${safe(property.price)}</p>
+
+     <hr>
+
+     <h3>👤 Buyer की जानकारी</h3>
+
+     <p>नाम: ${safe(buyer.full_name)}</p>
+
+     <p>मोबाइल: ${safe(buyer.phone)}</p>
+
+     <p>शहर: ${safe(buyer.city)}</p>
+
+     <hr>
+
+     <h3>📋 Purchase Request</h3>
+
+     <p>न्यूनतम बजट: ₹${safe(r.budget_min)}</p>
+
+     <p>अधिकतम बजट: ₹${safe(r.budget_max)}</p>
+
+     <p>Buyer का संदेश: ${safe(r.description)}</p>
+
+     <p>Request तारीख: ${safe(r.created_at ? new Date(r.created_at).toLocaleString("hi-IN") : "")}</p>
+
+    </div>
+   `;
+
+  }).join("");
+
+ }catch(error){
+
+  console.error("Seller Requests Error:",error);
+
+  box.innerHTML = "Purchase Requests लोड नहीं हो सकीं: " + 
+   safeErrorMessage(error.message);
+
+ }
+
+}
+ 
+     <div clasawait loadSellerRequests();
 } 
  async function loadMyProperties(){
 
@@ -418,8 +519,7 @@ await loadSellerRequests();
      <div class="gallery-thumbs">
       ${photoButtons}
      </div>
-
-     <div class="gallery-count" data-gallery-count>
+s="gallery-count" data-gallery-count>
       फोटो 1 / ${photos.length} · बड़ी फोटो देखने के लिए टैप करें
      </div>
     </div>
@@ -443,82 +543,7 @@ await loadSellerRequests();
    📐 क्षेत्रफल: ${safe(p.area)} ${safe(p.area_unit)}<br>
    📋 स्थिति: ${safe(p.listing_type)}<br>
    📝 विवरण: ${safe(p.description)}
-   </div>
 
-   ${contact?
-    `<p>👤 मालिक: ${safe(contact.contact_name)}</p>
-     ${contact.contact_phone?
-      `<p>📞 मोबाइल: ${safe(contact.contact_phone)}</p>`:""}`
-    :""
-   }
-
-   <button class="orange edit-btn" data-id="${safe(p.id)}">
-   ✏️ प्रॉपर्टी एडिट करें
-   </button>
-
-   <button class="red delete-btn" data-id="${safe(p.id)}">
-   🗑️ प्रॉपर्टी डिलीट करें
-   </button>
-  `;
-
-  container.appendChild(div);
-
-  // गैलरी के फोटो उसी प्रॉपर्टी कार्ड में सुरक्षित रखें
-  div._galleryPhotos=photos;
-
- });
-
-}
-async function loadSellerRequests(){
-
- const box=document.getElementById("sellerRequests");
-
- if(!currentUser)return;
-
- box.textContent="Requests लोड हो रही हैं...";
-
- try{
-
-  const {data,error}=await db
-   .from("purchase_requests")
-   .select(`
-    *,
-    properties!inner (
-     id,
-     owner_id,
-     title,
-     price
-    )
-   `)
-   .eq("properties.owner_id",currentUser.id)
-   .order("created_at",{ascending:false});
-
-  if(error)throw error;
-
-  if(!data||data.length===0){
-   box.textContent="अभी आपकी प्रॉपर्टीज़ पर कोई Purchase Request नहीं आई है।";
-   return;
-  }
-
-  box.innerHTML=data.map(r=>`
-   <div class="info">
-    <h3>${safe(r.title||"प्रॉपर्टी की जरूरत")}</h3>
-    <p><b>Request ID:</b> ${safe(r.id)}</p>
-    <p><b>प्रॉपर्टी:</b> ${safe(r.properties?.title||"-")}</p>
-    <p><b>प्रॉपर्टी प्रकार:</b> ${safe(r.property_type||"-")}</p>
-    <p><b>शहर:</b> ${safe(r.city||"-")}</p>
-    <p><b>लोकेशन:</b> ${safe(r.location||"-")}</p>
-    <p><b>बजट:</b> ₹${safe(r.budget_min??"-")} से ₹${safe(r.budget_max??"-")}</p>
-    <p><b>स्थिति:</b> ${safe(r.status||"active")}</p>
-    <p><b>तारीख:</b> ${r.created_at?new Date(r.created_at).toLocaleDateString("hi-IN"):"-"}</p>
-   </div>
-  `).join("");
-
- }catch(error){
-  console.error("Seller Requests Error:",error);
-  box.textContent="Requests लोड नहीं हो पाईं: "+error.message;
- }
-}
 // गैलरी की छोटी फोटो पर टैप
 function selectGalleryPhoto(card,index){
 
