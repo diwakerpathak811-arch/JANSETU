@@ -331,70 +331,7 @@ async function checkAccount(){
  document.getElementById("loginBtn").classList.add("hidden");
  document.getElementById("logoutBtn").classList.remove("hidden");
 
- await loadMyProperties();
-
-async function loadSellerRequests(){
-
- const box = document.getElementById("sellerRequests");
-
- if(!box) return;
-
- box.innerHTML = "Purchase Requests लोड हो रही हैं...";
-
- try{
-
-  const {data,error} = await supabase
-   .from("purchase_requests")
-   .select(`
-    id,
-    user_id,
-    property_id,
-    budget_min,
-    budget_max,
-    description,
-    created_at,
-    properties!inner(
-     owner_id,
-     title,
-     price
-    ),
-    profiles(
-     full_name,
-     phone,
-     city
-    )
-   `)
-   .eq("properties.owner_id",currentUser.id)
-   .order("created_at",{ascending:false});
-
-  if(error) throw error;
-
-  if(!data || data.length===0){
-   box.innerHTML = "अभी आपकी प्रॉपर्टीज़ पर कोई Purchase Request नहीं आई है।";
-   return;
-  }
-
-  box.innerHTML = data.map(r=>{
-
-   const buyer = r.profiles || {};
-   const property = r.properties || {};
-
-   const safe = value => String(value ?? "जानकारी उपलब्ध नहीं")
-    .replace(/[&<>"']/g, ch => ({
-     "&":"&amp;",
-     "<":"&lt;",
-     ">":"&gt;",
-     '"':"&quot;",
-     "'":"&#39;"
-    }[ch]));
-
-   return `
-    <div class="info">
-
-     <h3>🏠 ${safe(property.title)}</h3>
-
-     <p>💰 प्रॉपर्टी कीमत: ₹${safe(property.price)}</p>
-
+  
      <hr>
 
      <h3>👤 Buyer की जानकारी</h3>
