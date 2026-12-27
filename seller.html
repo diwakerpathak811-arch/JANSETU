@@ -133,7 +133,11 @@ footer{text-align:center;padding:22px;color:#666;font-size:13px}
 <p id="status" class="muted">प्रॉपर्टीज़ लोड हो रही हैं...</p>
 <div id="myProperties"></div>
 </div>
-
+<div class="card">
+ <h3>📋 खरीदारों की Purchase Requests</h3>
+ <p class="muted">आपकी प्रॉपर्टीज़ में रुचि दिखाने वाले खरीदार।</p>
+ <div id="sellerRequests">Requests लोड हो रही हैं...</div>
+</div>
 <div class="card hidden" id="editForm">
 <h2>✏️ प्रॉपर्टी एडिट करें</h2>
 <p class="muted">अपनी प्रॉपर्टी की जानकारी बदलें।</p>
@@ -328,9 +332,9 @@ async function checkAccount(){
  document.getElementById("logoutBtn").classList.remove("hidden");
 
  await loadMyProperties();
-}
-
-async function loadMyProperties(){
+await loadSellerRequests();
+} 
+ async function loadMyProperties(){
 
  const status=document.getElementById("status");
  const container=document.getElementById("myProperties");
@@ -465,7 +469,56 @@ async function loadMyProperties(){
  });
 
 }
+async function loadSellerRequests(){
 
+ const box=document.getElementById("sellerRequests");
+
+ if(!currentUser)return;
+
+ box.textContent="Requests लोड हो रही हैं...";
+
+ try{
+
+  const {data,error}=await db
+   .from("purchase_requests")
+   .select(`
+    *,
+    properties!inner (
+     id,
+     owner_id,
+     title,
+     price
+    )
+   `)
+   .eq("properties.owner_id",currentUser.id)
+   .order("created_at",{ascending:false});
+
+  if(error)throw error;
+
+  if(!data||data.length===0){
+   box.textContent="अभी आपकी प्रॉपर्टीज़ पर कोई Purchase Request नहीं आई है।";
+   return;
+  }
+
+  box.innerHTML=data.map(r=>`
+   <div class="info">
+    <h3>${safe(r.title||"प्रॉपर्टी की जरूरत")}</h3>
+    <p><b>Request ID:</b> ${safe(r.id)}</p>
+    <p><b>प्रॉपर्टी:</b> ${safe(r.properties?.title||"-")}</p>
+    <p><b>प्रॉपर्टी प्रकार:</b> ${safe(r.property_type||"-")}</p>
+    <p><b>शहर:</b> ${safe(r.city||"-")}</p>
+    <p><b>लोकेशन:</b> ${safe(r.location||"-")}</p>
+    <p><b>बजट:</b> ₹${safe(r.budget_min??"-")} से ₹${safe(r.budget_max??"-")}</p>
+    <p><b>स्थिति:</b> ${safe(r.status||"active")}</p>
+    <p><b>तारीख:</b> ${r.created_at?new Date(r.created_at).toLocaleDateString("hi-IN"):"-"}</p>
+   </div>
+  `).join("");
+
+ }catch(error){
+  console.error("Seller Requests Error:",error);
+  box.textContent="Requests लोड नहीं हो पाईं: "+error.message;
+ }
+}
 // गैलरी की छोटी फोटो पर टैप
 function selectGalleryPhoto(card,index){
 
