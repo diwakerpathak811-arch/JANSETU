@@ -270,71 +270,130 @@ async function checkAccount(){
  await loadSellerRequests();
 }
 
+
 async function loadSellerRequests(){
+
  const box=document.getElementById("sellerRequests");
- if(!box||!currentUser)return;
+
+ if(!box || !currentUser) return;
 
  box.textContent="Purchase Requests लोड हो रही हैं...";
 
  try{
+
+  // 1. अपनी प्रॉपर्टीज पर आई Buyer Requests लाओ
+
   const {data,error}=await db
    .from("purchase_requests")
    .select(`
-    id,user_id,property_id,
-    budget_min,budget_max,
-    description,created_at,
-    properties!inner(owner_id,title,price)
+    id,
+    user_id,
+    property_id,
+    budget_min,
+    budget_max,
+    description,
+    created_at,
+    properties!inner(
+     owner_id,
+     title,
+     price
+    )
    `)
    .eq("properties.owner_id",currentUser.id)
    .order("created_at",{ascending:false});
 
-  if(error)throw error;
+  if(error) throw error;
 
-  if(!data||data.length===0){
+  if(!data || data.length===0){
+
    box.textContent="अभी आपकी प्रॉपर्टीज़ पर कोई Purchase Request नहीं आई है।";
+
    return;
   }
 
-  const buyerIds=[...new Set(data.map(r=>r.user_id).filter(Boolean))];
+  // 2. सभी Buyers की ID निकालो
+
+  const buyerIds=[
+   ...new Set(
+    data.map(r=>r.user_id).filter(Boolean)
+   )
+  ];
+
+  // 3. Buyers की Profile जानकारी लाओ
 
   const {data:buyers,error:buyerError}=await db
    .from("profiles")
    .select("id,full_name,phone,city")
    .in("id",buyerIds);
 
-  if(buyerError)throw buyerError;
+  if(buyerError) throw buyerError;
 
   const buyerMap={};
-  (buyers||[]).forEach(b=>{buyerMap[b.id]=b;});
+
+  (buyers || []).forEach(b=>{
+   buyerMap[b.id]=b;
+  });
+
+  // 4. Requests स्क्रीन पर दिखाओ
 
   box.innerHTML=data.map(r=>{
-   const buyer=buyerMap[r.user_id]||{};
-   const property=r.properties||{};
+
+   const buyer=buyerMap[r.user_id] || {};
+
+   const property=r.properties || {};
 
    return `
     <div class="property info">
+
      <h3>🏠 ${safe(property.title)}</h3>
+
      <p>💰 प्रॉपर्टी कीमत: ₹${safe(property.price)}</p>
+
      <hr>
+
      <h3>👤 Buyer की जानकारी</h3>
+
      <p>नाम: ${safe(buyer.full_name)}</p>
+
      <p>मोबाइल: ${safe(buyer.phone)}</p>
+
      <p>शहर: ${safe(buyer.city)}</p>
+
      <hr>
+
      <h3>📋 Purchase Request</h3>
+
      <p>न्यूनतम बजट: ₹${safe(r.budget_min)}</p>
+
      <p>अधिकतम बजट: ₹${safe(r.budget_max)}</p>
+
      <p>Buyer का संदेश: ${safe(r.description)}</p>
-     <p>Request तारीख: ${safe(r.created_at?new Date(r.created_at).toLocaleString("hi-IN"):"")}</p>
+
+     <p>
+      Request तारीख:
+      ${safe(
+       r.created_at
+       ? new Date(r.created_at).toLocaleString("hi-IN")
+       : ""
+      )}
+     </p>
+
     </div>
    `;
+
   }).join("");
 
  }catch(error){
+
   console.error("Seller Requests Error:",error);
-  box.textContent="Purchase Requests लोड नहीं हो सकीं: "+error.message;
+
+  box.textContent=
+   "Purchase Requests लोड नहीं हो सकीं: "+error.message;
+
  }
+
 }
+ 
  async function loadMyProperties(){
 
  const status=document.getElementById("status");
