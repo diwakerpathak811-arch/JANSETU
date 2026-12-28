@@ -270,8 +270,9 @@ async function checkAccount(){
  await loadSellerRequests();
  await loadDealers();
  await loadDealerConnections();
-
-// ===============================
+}
+ 
+ // ===============================
 // DEALER LIST LOAD
 // ===============================
 
@@ -300,8 +301,8 @@ async function loadDealers(){
 
   data.forEach(d=>{
    const option=document.createElement("option");
-   option.value=d.id;
-   option.textContent=(d.full_name||"डीलर")+" - "+(d.city||"शहर उपलब्ध नहीं");
+   option.value=d.id;option
+   .textContent=(d.full_name||"डीलर")+" - "+(d.city||"शहर उपलब्ध नहीं");
    select.appendChild(option);
   });
 
@@ -533,7 +534,7 @@ async function approveDealerConnection(connectionId){
   if(error)throw error;
 
   await loadDealerConnections();
-
+ }
  }catch(error){
 
   console.error("Connection Approval Error:",error);
