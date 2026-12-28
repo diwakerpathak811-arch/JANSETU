@@ -273,6 +273,8 @@ async function checkAccount(){
 
 async function loadSellerRequests(){
 
+async function loadSellerRequests(){
+
  const box=document.getElementById("sellerRequests");
 
  if(!box || !currentUser) return;
@@ -281,16 +283,13 @@ async function loadSellerRequests(){
 
  try{
 
-  // 1. अपनी प्रॉपर्टीज पर आई Buyer Requests लाओ
-
   const {data,error}=await db
    .from("purchase_requests")
    .select(`
     id,
     user_id,
     property_id,
-    budget_min,
-    budget_max,
+    budget,
     description,
     created_at,
     properties!inner(
@@ -311,15 +310,9 @@ async function loadSellerRequests(){
    return;
   }
 
-  // 2. सभी Buyers की ID निकालो
-
   const buyerIds=[
-   ...new Set(
-    data.map(r=>r.user_id).filter(Boolean)
-   )
+   ...new Set(data.map(r=>r.user_id).filter(Boolean))
   ];
-
-  // 3. Buyers की Profile जानकारी लाओ
 
   const {data:buyers,error:buyerError}=await db
    .from("profiles")
@@ -334,12 +327,9 @@ async function loadSellerRequests(){
    buyerMap[b.id]=b;
   });
 
-  // 4. Requests स्क्रीन पर दिखाओ
-
   box.innerHTML=data.map(r=>{
 
    const buyer=buyerMap[r.user_id] || {};
-
    const property=r.properties || {};
 
    return `
@@ -363,11 +353,9 @@ async function loadSellerRequests(){
 
      <h3>📋 Purchase Request</h3>
 
-     <p>न्यूनतम बजट: ₹${safe(r.budget_min)}</p>
+     <p>Buyer का बजट: ₹${safe(r.budget)}</p>
 
-     <p>अधिकतम बजट: ₹${safe(r.budget_max)}</p>
-
-     <p>Buyer का संदेश: ${safe(r.description)}</p>
+     <p>Buyer का संदेश: ${safe(r.description || "कोई संदेश नहीं")}</p>
 
      <p>
       Request तारीख:
@@ -387,8 +375,7 @@ async function loadSellerRequests(){
 
   console.error("Seller Requests Error:",error);
 
-  box.textContent=
-   "Purchase Requests लोड नहीं हो सकीं: "+error.message;
+  box.textContent="Purchase Requests लोड नहीं हो सकीं: "+error.message;
 
  }
 
