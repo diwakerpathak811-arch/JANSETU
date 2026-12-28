@@ -266,10 +266,282 @@ async function checkAccount(){
  document.getElementById("loginBtn").classList.add("hidden");
  document.getElementById("logoutBtn").classList.remove("hidden");
 
- await loadMyProperties();
+  await loadMyProperties();
  await loadSellerRequests();
+ await loadDealers();
+ await loadDealerConnections();
+
+// ===============================
+// DEALER LIST LOAD
+// ===============================
+
+async function loadDealers(){
+
+ const select=document.getElementById("dealerSelect");
+ const button=document.getElementById("sendDealerRequest");
+
+ if(!select)return;
+
+ select.innerHTML='<option value="">डीलर चुनें</option>';
+
+ try{
+
+  const {data,error}=await db
+   .from("public_profiles")
+   .select("id,full_name,city,roles")
+   .contains("roles",["dealer"]);
+
+  if(error)throw error;
+
+  if(!data || data.length===0){
+   select.innerHTML='<option value="">अभी कोई डीलर उपलब्ध नहीं है</option>';
+   return;
+  }
+
+  data.forEach(d=>{
+   const option=document.createElement("option");
+   option.value=d.id;
+   option.textContent=(d.full_name||"डीलर")+" - "+(d.city||"शहर उपलब्ध नहीं");
+   select.appendChild(option);
+  });
+
+  if(button){
+   button.onclick=sendDealerConnectionRequest;
+  }
+
+ }catch(error){
+
+  console.error("Dealer Load Error:",error);
+  select.innerHTML='<option value="">डीलर लोड नहीं हुए</option>';
+
+ }
 }
 
+
+// ===============================
+// SEND DEALER CONNECTION REQUEST
+// ===============================
+
+async function sendDealerConnectionRequest(){
+
+ const select=document.getElementById("dealerSelect");
+ const status=document.getElementById("dealerConnectionStatus");
+
+ if(!currentUser){
+  status.textContent="पहले Google से लॉगिन करें।";
+  return;
+ }
+
+ const dealerId=select.value;
+
+ if(!dealerId){
+  status.textContent="कृपया पहले डीलर चुनें।";
+  return;
+ }
+
+ if(dealerId===currentUser.id){
+  status.textContent="आप खुद से Connection नहीं बना सकते।";
+  return;
+ }
+
+ status.textContent="Request भेजी जा रही है...";
+
+ try{
+
+  const {data:existing,error:checkError}=await db
+   .from("dealer_seller_connections")
+   .select("id,status")
+   .eq("seller_id",currentUser.id)
+   .eq("dealer_id",dealerId)
+   .limit(1);
+
+  if(checkError)throw checkError;
+
+  if(existing && existing.length>0){
+   status.textContent="इस डीलर को Request पहले ही भेजी जा चुकी है।";
+   return;
+  }
+
+  const {error}=await db
+   .from("dealer_seller_connections")
+   .insert({
+    seller_id:currentUser.id,
+    dealer_id:dealerId,
+    requested_by:currentUser.id,
+    status:"pending",
+    seller_approved:true,
+    dealer_approved:false
+   });
+
+  if(error)throw error;
+
+  status.textContent="✅ Connection Request सफलतापूर्वक भेज दी गई।";
+
+  await loadDealerConnections();
+
+ }catch(error){
+
+  console.error("Connection Request Error:",error);
+  status.textContent="Request नहीं भेजी जा सकी: "+error.message;
+
+ }
+}
+
+
+// ===============================
+// LOAD SELLER CONNECTIONS
+// ===============================
+
+async function loadDealerConnections(){
+
+ const box=document.getElementById("dealerConnections");
+
+ if(!box || !currentUser)return;
+
+ box.textContent="Connections लोड हो रहे हैं...";
+
+ try{
+
+  const {data:connections,error}=await db
+   .from("dealer_seller_connections")
+   .select("*")
+   .or("seller_id.eq."+currentUser.id+",dealer_id.eq."+currentUser.id)
+   .order("created_at",{ascending:false});
+
+  if(error)throw error;
+
+  if(!connections || connections.length===0){
+   box.textContent="अभी कोई Dealer Connection नहीं है।";
+   return;
+  }
+
+  const otherIds=[...new Set(connections.map(c=>
+   c.seller_id===currentUser.id ? c.dealer_id : c.seller_id
+  ))];
+
+  const {data:profiles,error:profileError}=await db
+   .from("public_profiles")
+   .select("id,full_name,city")
+   .in("id",otherIds);
+
+  if(profileError)throw profileError;
+
+  const profileMap={};
+
+  (profiles||[]).forEach(p=>{
+   profileMap[p.id]=p;
+  });
+
+  box.innerHTML=connections.map(c=>{
+
+   const otherId=c.seller_id===currentUser.id
+    ? c.dealer_id
+    : c.seller_id;
+
+   const person=profileMap[otherId]||{};
+
+   let message="⏳ Request Pending";
+
+   if(c.status==="active" || (c.seller_approved && c.dealer_approved)){
+    message="✅ Connection Active";
+   }else if(c.status==="rejected"){
+    message="❌ Request अस्वीकार की गई";
+   }else if(c.requested_by===currentUser.id){
+    message="⏳ डीलर की सहमति का इंतजार है";
+   }else{
+    message="⏳ आपकी सहमति का इंतजार है";
+   }
+
+   const canApprove=
+    c.seller_id===currentUser.id &&
+    c.requested_by!==currentUser.id &&
+    !c.seller_approved &&
+    c.status!=="rejected";
+
+   return `
+    <div class="dealer-card">
+
+     <h3>🤝 ${safe(person.full_name||"यूज़र")}</h3>
+
+     <p>📍 ${safe(person.city||"शहर उपलब्ध नहीं")}</p>
+
+     <p>${message}</p>
+
+     ${canApprove ? `
+      <button class="orange"
+       data-approve-connection="${safe(c.id)}">
+       Connection स्वीकार करें
+      </button>
+     ` : ""}
+
+    </div>
+   `;
+
+  }).join("");
+
+  box.querySelectorAll("[data-approve-connection]").forEach(button=>{
+   button.onclick=()=>{
+    approveDealerConnection(button.dataset.approveConnection);
+   };
+  });
+
+ }catch(error){
+
+  console.error("Connections Load Error:",error);
+  box.textContent="Connections लोड नहीं हो सके: "+error.message;
+
+ }
+}
+
+
+// ===============================
+// SELLER APPROVES DEALER REQUEST
+// ===============================
+
+async function approveDealerConnection(connectionId){
+
+ if(!currentUser)return;
+
+ const box=document.getElementById("dealerConnections");
+ box.textContent="Connection स्वीकार किया जा रहा है...";
+
+ try{
+
+  const {data:connection,error:readError}=await db
+   .from("dealer_seller_connections")
+   .select("id,dealer_approved")
+   .eq("id",connectionId)
+   .eq("seller_id",currentUser.id)
+   .single();
+
+  if(readError)throw readError;
+
+  const newStatus=connection.dealer_approved
+   ? "active"
+   : "pending";
+
+  const {error}=await db
+   .from("dealer_seller_connections")
+   .update({
+    seller_approved:true,
+    status:newStatus,
+    responded_at:new Date().toISOString()
+   })
+   .eq("id",connectionId)
+   .eq("seller_id",currentUser.id);
+
+  if(error)throw error;
+
+  await loadDealerConnections();
+
+ }catch(error){
+
+  console.error("Connection Approval Error:",error);
+  box.textContent="Connection स्वीकार नहीं हुआ: "+error.message;
+
+ }
+}
+ 
 
 
 async function loadSellerRequests(){
