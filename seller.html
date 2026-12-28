@@ -271,7 +271,6 @@ async function checkAccount(){
 }
 
 
-async function loadSellerRequests(){
 
 async function loadSellerRequests(){
 
@@ -416,19 +415,30 @@ const contactMap={};
  contactMap[c.property_id]=c;
 });
 
- const ids=properties.map(p=>p.id);
+ 
+const ids=properties.map(p=>p.id);
 
- const {data:contacts,error:contactError}=await db
-  .from("public_property_contacts")
-  .select("property_id,contact_name,contact_phone")
-  .in("property_id",ids);
+let contacts=[];
 
- if(requestId!==propertyLoadRequest)return;
+const {data:contactData,error:contactError}=await db
+ .from("public_property_contacts")
+ .select("property_id,contact_name,contact_phone")
+ .in("property_id",ids);
 
- if(contactError){
-  status.textContent="मालिक की जानकारी लोड नहीं हुई: "+contactError.message;
-  return;
- }
+if(requestId!==propertyLoadRequest)return;
+
+if(contactError){
+ console.error("Contact Loading Error:",contactError);
+}else{
+ contacts=contactData||[];
+}
+
+const contactMap={};
+
+contacts.forEach(c=>{
+ contactMap[c.property_id]=c;
+});
+  
 
  const contactMap={};
  (contacts||[]).forEach(c=>{contactMap[c.property_id]=c;});
