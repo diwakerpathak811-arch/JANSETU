@@ -405,15 +405,6 @@ async function loadSellerRequests(){
   return;
  }
 
- if(contactError){
- console.error("Contact Loading Error:",contactError);
-}
-
-const contactMap={};
-
-(contacts||[]).forEach(c=>{
- contactMap[c.property_id]=c;
-});
 
  
 const ids=properties.map(p=>p.id);
@@ -439,9 +430,6 @@ contacts.forEach(c=>{
  contactMap[c.property_id]=c;
 });
   
-
- const contactMap={};
- (contacts||[]).forEach(c=>{contactMap[c.property_id]=c;});
 
  status.textContent=properties.length+" आपकी प्रॉपर्टीज़ मिलीं।";
 
@@ -506,7 +494,9 @@ contacts.forEach(c=>{
  });
 }
 
-// गैलरी की छोटी फोटो पर टैप
+
+
+ // गैलरी की छोटी फोटो पर टैप
 function selectGalleryPhoto(card,index){
 
  const photos=card._galleryPhotos||[];
@@ -530,6 +520,7 @@ function selectGalleryPhoto(card,index){
  }
 
  const activeThumb=thumbs[index];
+
  if(activeThumb){
   activeThumb.scrollIntoView({
    behavior:"smooth",
@@ -539,110 +530,8 @@ function selectGalleryPhoto(card,index){
  }
 }
 
-// बड़ी फोटो की गैलरी
-function openLightbox(photos,index){
-
- if(!photos||photos.length===0)return;
-
- lightboxPhotos=photos;
- lightboxIndex=index;
- showLightboxPhoto();
-
- document.getElementById("lightbox").classList.remove("hidden");
- document.body.style.overflow="hidden";
-}
-
-function showLightboxPhoto(){
-
- if(!lightboxPhotos.length)return;
-
- document.getElementById("lightboxImage").src=lightboxPhotos[lightboxIndex];
- document.getElementById("lightboxCounter").textContent=
-  "फोटो "+(lightboxIndex+1)+" / "+lightboxPhotos.length;
-}
-
-function changeLightboxPhoto(direction){
-
- if(lightboxPhotos.length<=1)return;
-
- lightboxIndex=(lightboxIndex+direction+lightboxPhotos.length)%lightboxPhotos.length;
- showLightboxPhoto();
-}
-
-function closeLightbox(){
-
- document.getElementById("lightbox").classList.add("hidden");
- document.getElementById("lightboxImage").src="";
- document.body.style.overflow="";
- lightboxPhotos=[];
- lightboxIndex=0;
-}
-
-document.getElementById("closeLightbox").addEventListener("click",closeLightbox);
-document.getElementById("prevPhoto").addEventListener("click",()=>changeLightboxPhoto(-1));
-document.getElementById("nextPhoto").addEventListener("click",()=>changeLightboxPhoto(1));
-
-// मोबाइल पर उंगली से फोटो बदलना
-let touchStartX=0;
-let touchStartY=0;
-
-const lightboxImage=document.getElementById("lightboxImage");
-
-lightboxImage.addEventListener("touchstart",function(event){
- touchStartX=event.changedTouches[0].screenX;
- touchStartY=event.changedTouches[0].screenY;
-},{passive:true});
-
-lightboxImage.addEventListener("touchend",function(event){
- const endX=event.changedTouches[0].screenX;
- const endY=event.changedTouches[0].screenY;
- const differenceX=endX-touchStartX;
- const differenceY=endY-touchStartY;
-
- if(Math.abs(differenceX)>45&&Math.abs(differenceX)>Math.abs(differenceY)){
-  changeLightboxPhoto(differenceX<0?1:-1);
- }
-},{passive:true});
-
-// कीबोर्ड से फोटो बदलना
-document.addEventListener("keydown",function(event){
-
- if(document.getElementById("lightbox").classList.contains("hidden"))return;
-
- if(event.key==="ArrowRight")changeLightboxPhoto(1);
- if(event.key==="ArrowLeft")changeLightboxPhoto(-1);
- if(event.key==="Escape")closeLightbox();
-});
-
-// प्रॉपर्टी कार्ड के गैलरी, एडिट और डिलीट बटन
-document.getElementById("myProperties").addEventListener("click",function(event){
-
- const card=event.target.closest(".property");
- if(!card)return;
-
- const thumbButton=event.target.closest("[data-gallery-thumb]");
-
- if(thumbButton){
-  selectGalleryPhoto(card,Number(thumbButton.dataset.index));
-  return;
- }
-
- const mainImage=event.target.closest("[data-gallery-main]");
-
- if(mainImage){
-  openLightbox(card._galleryPhotos,Number(mainImage.dataset.index));
-  return;
- }
-
- const editButton=event.target.closest(".edit-btn");
- const deleteButton=event.target.closest(".delete-btn");
-
- if(editButton)editProperty(editButton.dataset.id);
- if(deleteButton)deleteProperty(deleteButton.dataset.id);
-});
-
 async function editProperty(id){
-
+ 
  if(!currentUser)return;
 
  const {data:property,error}=await db.from("properties")
