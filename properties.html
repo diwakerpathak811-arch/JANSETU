@@ -464,6 +464,29 @@ async function sendPurchaseRequest(button){
   return;
  }
 
+ const budgetInput = prompt(
+  "अपना बजट रुपये में लिखें (अनिवार्य):"
+ );
+
+ if(budgetInput === null) return;
+
+ const budget = Number(
+  budgetInput.replace(/[₹,\s]/g,"")
+ );
+
+ if(!Number.isFinite(budget) || budget <= 0){
+  alert("कृपया सही बजट लिखें।");
+  return;
+ }
+
+ const messageInput = prompt(
+  "अपना छोटा संदेश लिखें (वैकल्पिक):"
+ );
+
+ const message = messageInput === null
+  ? ""
+  : messageInput.trim();
+
  const propertyId = button.dataset.requestId;
 
  button.disabled = true;
@@ -472,7 +495,7 @@ async function sendPurchaseRequest(button){
 
   const {data:property,error:propertyError} = await db
    .from("properties")
-   .select("id,title,property_type,city,location,price")
+   .select("id,title,property_type,city,location")
    .eq("id",propertyId)
    .single();
 
@@ -487,6 +510,8 @@ async function sendPurchaseRequest(button){
     property_type:property.property_type,
     city:property.city,
     location:property.location,
+    budget:budget,
+    description:message || null,
     status:"active"
    });
 
@@ -501,7 +526,7 @@ async function sendPurchaseRequest(button){
   console.error("PURCHASE REQUEST ERROR:",error);
 
   alert(
-   "Request नहीं भेजी जा सकी। कृपया दोबारा कोशिश करें।"
+   "Request नहीं भेजी जा सकी: "+error.message
   );
 
  }finally{
