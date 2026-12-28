@@ -406,10 +406,15 @@ async function loadSellerRequests(){
   return;
  }
 
- if(!properties||properties.length===0){
-  status.textContent="अभी आपकी कोई प्रॉपर्टी नहीं मिली।";
-  return;
- }
+ if(contactError){
+ console.error("Contact Loading Error:",contactError);
+}
+
+const contactMap={};
+
+(contacts||[]).forEach(c=>{
+ contactMap[c.property_id]=c;
+});
 
  const ids=properties.map(p=>p.id);
 
