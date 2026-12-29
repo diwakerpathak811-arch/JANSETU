@@ -565,11 +565,12 @@ async function loadSellerRequests(){
     description,
     created_at,
     properties!inner(
-     owner_id,
-     title,
-     price
-    )
-   `)
+ owner_id,
+ title,
+ price,
+ image_urls
+)
+`)
    .eq("properties.owner_id",currentUser.id)
    .order("created_at",{ascending:false});
 
@@ -603,11 +604,19 @@ async function loadSellerRequests(){
 
    const buyer=buyerMap[r.user_id] || {};
    const property=r.properties || {};
-
+const photos=getPhotos(property.image_urls).filter(validPhoto);
    return `
     <div class="property info">
 
+     ${
+      photos.length
+      ? `<img src="${safe(photos[0])}" alt="Property Photo"
+          style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px;">`
+      : `<p>📷 इस प्रॉपर्टी की फोटो उपलब्ध नहीं है।</p>`
+     }
+
      <h3>🏠 ${safe(property.title)}</h3>
+    
 
      <p>💰 प्रॉपर्टी कीमत: ₹${safe(property.price)}</p>
 
