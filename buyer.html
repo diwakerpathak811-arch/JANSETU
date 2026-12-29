@@ -77,9 +77,14 @@ button{
  margin:5px 3px;
 }
 
+button:disabled{
+ opacity:.5;
+ cursor:not-allowed;
+}
+
 .orange{background:#ed941c}
 .red{background:#d93645}
-button:disabled{opacity:.5}
+.green{background:#18834b}
 
 .info{
  background:#f3f6fa;
@@ -108,6 +113,31 @@ footer{
  margin-top:0;
 }
 
+.pending{
+ color:#a56800;
+ font-weight:bold;
+}
+
+.accepted{
+ color:#168047;
+ font-weight:bold;
+}
+
+.rejected{
+ color:#c52b39;
+ font-weight:bold;
+}
+
+.connection-card{
+ border-left:4px solid #ed941c;
+}
+
+.small-text{
+ font-size:13px;
+ color:#58677b;
+ line-height:1.6;
+}
+
 </style>
 </head>
 
@@ -133,12 +163,20 @@ footer{
 <div id="status">अकाउंट लोड हो रहा है...</div>
 
 <div id="loginBox" class="card hidden">
+
 <h3>Google से लॉगिन करें</h3>
+
 <p>अपना Buyer Account देखने के लिए लॉगिन करें।</p>
-<button class="orange" id="loginBtn">Google से लॉगिन</button>
+
+<button class="orange" id="loginBtn">
+Google से लॉगिन
+</button>
+
 </div>
 
 <div id="accountBox" class="hidden">
+
+<!-- PROFILE -->
 
 <div class="card">
 
@@ -146,11 +184,21 @@ footer{
 
 <div id="profileView">
 
-<div class="info">नाम: <b id="showName">-</b></div>
-<div class="info">मोबाइल: <b id="showPhone">-</b></div>
-<div class="info">शहर: <b id="showCity">-</b></div>
+<div class="info">
+नाम: <b id="showName">-</b>
+</div>
 
-<button id="editBtn">✏️ प्रोफाइल एडिट करें</button>
+<div class="info">
+मोबाइल: <b id="showPhone">-</b>
+</div>
+
+<div class="info">
+शहर: <b id="showCity">-</b>
+</div>
+
+<button id="editBtn">
+✏️ प्रोफाइल एडिट करें
+</button>
 
 </div>
 
@@ -165,11 +213,20 @@ footer{
 <label>शहर</label>
 <input id="city" placeholder="अपना शहर लिखें">
 
-<button class="orange" id="saveBtn">प्रोफाइल सेव करें</button>
-<button id="cancelBtn">रद्द करें</button>
+<button class="orange" id="saveBtn">
+प्रोफाइल सेव करें
+</button>
+
+<button id="cancelBtn">
+रद्द करें
+</button>
 
 </div>
+
 </div>
+
+
+<!-- FAVORITES -->
 
 <div class="card">
 
@@ -178,10 +235,15 @@ footer{
 <p>आपकी पसंद की प्रॉपर्टीज यहाँ देखें।</p>
 
 <a href="my-favorites.html">
-<button class="orange">मेरी पसंदीदा देखें</button>
+<button class="orange">
+मेरी पसंदीदा देखें
+</button>
 </a>
 
 </div>
+
+
+<!-- PURCHASE REQUESTS -->
 
 <div class="card">
 
@@ -189,9 +251,39 @@ footer{
 
 <p>आपकी भेजी गई प्रॉपर्टी रिक्वेस्ट यहाँ दिखाई देंगी।</p>
 
-<div id="requests">लोड हो रहा है...</div>
+<div id="requests">
+लोड हो रहा है...
+</div>
 
 </div>
+
+
+<!-- DEALER CONNECTION REQUESTS -->
+
+<div class="card">
+
+<h3>🤝 Dealer Connection Requests</h3>
+
+<p>
+आपसे जुड़ने के लिए Dealers द्वारा भेजी गई Requests यहाँ दिखाई देंगी।
+</p>
+
+<p class="small-text">
+आपकी अनुमति के बिना आपका मोबाइल नंबर Dealer को नहीं दिया जाएगा।
+</p>
+
+<button class="orange" id="refreshConnectionsBtn">
+↻ Requests Refresh करें
+</button>
+
+<div id="dealerConnections">
+Connections लोड हो रहे हैं...
+</div>
+
+</div>
+
+
+<!-- ACCOUNT -->
 
 <div class="card">
 
@@ -199,18 +291,22 @@ footer{
 
 <p id="email"></p>
 
-<button class="red" id="logoutBtn">लॉगआउट</button>
+<button class="red" id="logoutBtn">
+लॉगआउट
+</button>
 
 </div>
 
 </div>
 </div>
+
 
 <footer>
 <p><b>JANSETU</b></p>
 <p>हर संपत्ति का सही साथी।</p>
 <p>Farrukhabad | Fatehgarh | Uttar Pradesh</p>
 </footer>
+
 
 <script>
 
@@ -228,285 +324,651 @@ SUPABASE_ANON_KEY
 let user = null;
 let oldProfile = {};
 
+
 function safe(value){
 
-return String(value ?? "").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-})[c]);
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[c]);
 
 }
+
+
+// ACCOUNT LOAD
 
 async function loadAccount(){
 
-const status = document.getElementById("status");
+ const status = document.getElementById("status");
 
-try{
+ try{
 
-const {data,error} = await db.auth.getSession();
+  const {data,error} = await db.auth.getSession();
 
-if(error) throw error;
+  if(error) throw error;
 
-user = data.session?.user || null;
+  user = data.session?.user || null;
 
-if(!user){
+  if(!user){
 
-document.getElementById("loginBox").classList.remove("hidden");
-document.getElementById("accountBox").classList.add("hidden");
+   document.getElementById("loginBox")
+   .classList.remove("hidden");
 
-status.textContent = "लॉगिन आवश्यक है।";
+   document.getElementById("accountBox")
+   .classList.add("hidden");
 
-return;
+   status.textContent = "लॉगिन आवश्यक है।";
+
+   return;
+  }
+
+  document.getElementById("loginBox")
+  .classList.add("hidden");
+
+  document.getElementById("accountBox")
+  .classList.remove("hidden");
+
+  status.textContent = "आपका अकाउंट तैयार है।";
+
+  document.getElementById("email").textContent =
+  "लॉगिन ईमेल: " + (user.email || "");
+
+  await loadProfile();
+
+  await loadRequests();
+
+  await loadDealerConnections();
+
+ }catch(error){
+
+  console.error("Account Error:",error);
+
+  status.textContent =
+  "अकाउंट लोड नहीं हुआ। कृपया दोबारा कोशिश करें।";
+
+ }
 
 }
 
-document.getElementById("loginBox").classList.add("hidden");
-document.getElementById("accountBox").classList.remove("hidden");
 
-status.textContent = "आपका अकाउंट तैयार है।";
-
-document.getElementById("email").textContent =
-"लॉगिन ईमेल: " + (user.email || "");
-
-await loadProfile();
-await loadRequests();
-
-}catch(error){
-
-console.error(error);
-
-status.textContent =
-"अकाउंट लोड नहीं हुआ। कृपया दोबारा कोशिश करें।";
-
-}
-
-}
+// PROFILE LOAD
 
 async function loadProfile(){
 
-const {data,error} = await db
-.from("profiles")
-.select("full_name,phone,city,roles")
-.eq("id",user.id)
-.maybeSingle();
+ const {data,error} = await db
+ .from("profiles")
+ .select("full_name,phone,city,roles")
+ .eq("id",user.id)
+ .maybeSingle();
 
-if(error) throw error;
+ if(error) throw error;
 
-oldProfile = data || {};
+ oldProfile = data || {};
 
-document.getElementById("showName").textContent =
-oldProfile.full_name || "जानकारी उपलब्ध नहीं";
+ document.getElementById("showName").textContent =
+ oldProfile.full_name || "जानकारी उपलब्ध नहीं";
 
-document.getElementById("showPhone").textContent =
-oldProfile.phone || "जानकारी उपलब्ध नहीं";
+ document.getElementById("showPhone").textContent =
+ oldProfile.phone || "जानकारी उपलब्ध नहीं";
 
-document.getElementById("showCity").textContent =
-oldProfile.city || "जानकारी उपलब्ध नहीं";
+ document.getElementById("showCity").textContent =
+ oldProfile.city || "जानकारी उपलब्ध नहीं";
 
-document.getElementById("fullName").value =
-oldProfile.full_name || "";
+ document.getElementById("fullName").value =
+ oldProfile.full_name || "";
 
-document.getElementById("phone").value =
-oldProfile.phone || "";
+ document.getElementById("phone").value =
+ oldProfile.phone || "";
 
-document.getElementById("city").value =
-oldProfile.city || "";
+ document.getElementById("city").value =
+ oldProfile.city || "";
 
 }
+
+
+// PROFILE SAVE
 
 async function saveProfile(){
 
-const name = document.getElementById("fullName").value.trim();
-const phone = document.getElementById("phone").value.trim();
-const city = document.getElementById("city").value.trim();
+ const name =
+ document.getElementById("fullName").value.trim();
 
-if(!name || !phone || !city){
+ const phone =
+ document.getElementById("phone").value.trim();
 
-alert("कृपया सभी जानकारी भरें।");
-return;
+ const city =
+ document.getElementById("city").value.trim();
+
+ if(!name || !phone || !city){
+
+  alert("कृपया सभी जानकारी भरें।");
+
+  return;
+ }
+
+ const button = document.getElementById("saveBtn");
+
+ button.disabled = true;
+
+ try{
+
+  const roles = Array.isArray(oldProfile.roles)
+  ? [...oldProfile.roles] : [];
+
+  if(!roles.includes("buyer")){
+   roles.push("buyer");
+  }
+
+  const {error} = await db
+  .from("profiles")
+  .upsert({
+
+   id:user.id,
+   full_name:name,
+   phone:phone,
+   city:city,
+   roles:roles,
+   updated_at:new Date().toISOString()
+
+  },{onConflict:"id"});
+
+  if(error) throw error;
+
+  alert("आपकी प्रोफाइल सेव हो गई।");
+
+  document.getElementById("profileForm")
+  .classList.add("hidden");
+
+  document.getElementById("profileView")
+  .classList.remove("hidden");
+
+  await loadProfile();
+
+ }catch(error){
+
+  console.error(error);
+
+  alert("प्रोफाइल सेव नहीं हुई। कृपया दोबारा कोशिश करें।");
+
+ }finally{
+
+  button.disabled = false;
+
+ }
 
 }
 
-const button = document.getElementById("saveBtn");
-button.disabled = true;
 
-try{
-
-const roles = Array.isArray(oldProfile.roles)
-? [...oldProfile.roles] : [];
-
-if(!roles.includes("buyer")){
-roles.push("buyer");
-}
-
-const {error} = await db
-.from("profiles")
-.upsert({
-
-id:user.id,
-full_name:name,
-phone:phone,
-city:city,
-roles:roles,
-updated_at:new Date().toISOString()
-
-},{onConflict:"id"});
-
-if(error) throw error;
-
-alert("आपकी प्रोफाइल सेव हो गई।");
-
-document.getElementById("profileForm").classList.add("hidden");
-document.getElementById("profileView").classList.remove("hidden");
-
-await loadProfile();
-
-}catch(error){
-
-console.error(error);
-alert("प्रोफाइल सेव नहीं हुई। कृपया दोबारा कोशिश करें।");
-
-}finally{
-
-button.disabled = false;
-
-}
-
-}
+// PURCHASE REQUESTS LOAD
 
 async function loadRequests(){
 
-const box = document.getElementById("requests");
+ const box = document.getElementById("requests");
 
-box.textContent = "Requests लोड हो रही हैं...";
+ box.textContent = "Requests लोड हो रही हैं...";
 
-try{
-const {data,error} = await db
-.from("purchase_requests")
-.select(`
-  *,
-  properties (
+ try{
+
+  const {data,error} = await db
+  .from("purchase_requests")
+  .select(`
+   *,
+   properties (
     price
-  )
-`)
-.eq("user_id",user.id)
-.order("created_at",{ascending:false});
+   )
+  `)
+  .eq("user_id",user.id)
+  .order("created_at",{ascending:false});
 
-if(error) throw error;
+  if(error) throw error;
 
-if(!data || data.length === 0){
+  if(!data || data.length === 0){
 
-box.textContent = "अभी कोई Purchase Request नहीं है।";
-return;
+   box.textContent =
+   "अभी कोई Purchase Request नहीं है।";
+
+   return;
+  }
+
+  box.innerHTML = data.map(r=>`
+
+   <div class="info">
+
+    <h3 class="request-title">
+    ${safe(r.title || "प्रॉपर्टी की जरूरत")}
+    </h3>
+
+    <p><b>Request ID:</b>
+    ${safe(r.id)}</p>
+
+    <p><b>प्रॉपर्टी प्रकार:</b>
+    ${safe(r.property_type || "-")}</p>
+
+    <p><b>शहर:</b>
+    ${safe(r.city || "-")}</p>
+
+    <p><b>लोकेशन:</b>
+    ${safe(r.location || "-")}</p>
+
+    <p><b>प्रॉपर्टी की कीमत:</b>
+    ₹${safe(r.properties?.price ?? "उपलब्ध नहीं")}</p>
+
+    <p><b>आवश्यक क्षेत्रफल:</b>
+    ${safe(r.area_required ?? "-")}
+    ${safe(r.area_unit || "")}</p>
+
+    <p><b>विवरण:</b>
+    ${safe(r.description || "-")}</p>
+
+    <p><b>स्थिति:</b>
+    ${safe(r.status || "प्राप्त")}</p>
+
+    <p><b>तारीख:</b>
+    ${r.created_at
+    ? new Date(r.created_at).toLocaleDateString("hi-IN")
+    : "-"}</p>
+
+   </div>
+
+  `).join("");
+
+ }catch(error){
+
+  console.error("Purchase Request Error:",error);
+
+  box.textContent =
+  "Requests अभी लोड नहीं हो पाईं। कृपया बाद में कोशिश करें।";
+
+ }
 
 }
 
-box.innerHTML = data.map(r=>`
 
-<div class="info">
+// DEALER CONNECTIONS LOAD
 
-<h3 class="request-title">
-${safe(r.title || "प्रॉपर्टी की जरूरत")}
-</h3>
+async function loadDealerConnections(){
 
-<p><b>Request ID:</b> ${safe(r.id)}</p>
+ const box =
+ document.getElementById("dealerConnections");
 
-<p><b>प्रॉपर्टी प्रकार:</b>
-${safe(r.property_type || "-")}</p>
+ box.textContent = "Connections लोड हो रहे हैं...";
 
-<p><b>शहर:</b>
-${safe(r.city || "-")}</p>
+ try{
 
-<p><b>लोकेशन:</b>
-${safe(r.location || "-")}</p>
-<p><b>प्रॉपर्टी की कीमत:</b>
-₹${safe(r.properties?.price ?? "उपलब्ध नहीं")}</p>
+  const {data,error} = await db
+  .from("buyer_dealer_connections")
+  .select(`
+   id,
+   dealer_id,
+   buyer_id,
+   purchase_request_id,
+   status,
+   created_at
+  `)
+  .eq("buyer_id",user.id)
+  .order("created_at",{ascending:false});
 
-<p><b>आवश्यक क्षेत्रफल:</b>
-${safe(r.area_required ?? "-")}
-${safe(r.area_unit || "")}</p>
+  if(error) throw error;
 
-<p><b>विवरण:</b>
-${safe(r.description || "-")}</p>
+  if(!data || data.length === 0){
 
-<p><b>स्थिति:</b>
-${safe(r.status || "प्राप्त")}</p>
+   box.textContent =
+   "अभी किसी Dealer की Connection Request नहीं आई है।";
 
-<p><b>तारीख:</b>
-${r.created_at
-? new Date(r.created_at).toLocaleDateString("hi-IN")
-: "-"}</p>
+   return;
+  }
 
-</div>
 
-`).join("");
+  // DEALER PROFILE DETAILS
 
-}catch(error){
+  const dealerIds = [
+   ...new Set(data.map(c=>c.dealer_id))
+  ];
 
-console.error(error);
+  let dealerMap = {};
 
-box.textContent =
-"Requests अभी लोड नहीं हो पाईं। कृपया बाद में कोशिश करें।";
+  const {data:dealers,error:dealerError} = await db
+  .from("profiles")
+  .select("id,full_name,city")
+  .in("id",dealerIds);
+
+  if(!dealerError && dealers){
+
+   dealers.forEach(d=>{
+    dealerMap[d.id] = d;
+   });
+
+  }
+
+
+  // CONNECTION CARDS
+
+  box.innerHTML = data.map(c=>{
+
+   const dealer = dealerMap[c.dealer_id] || {};
+
+   let statusText = "";
+   let buttons = "";
+
+   if(c.status === "pending"){
+
+    statusText = `
+    <span class="pending">
+    ⏳ स्वीकृति बाकी है
+    </span>
+    `;
+
+    buttons = `
+
+     <button class="green"
+     data-action="accept"
+     data-id="${safe(c.id)}">
+     ✓ Accept करें
+     </button>
+
+     <button class="red"
+     data-action="reject"
+     data-id="${safe(c.id)}">
+     ✕ Reject करें
+     </button>
+
+    `;
+
+   }else if(c.status === "accepted"){
+
+    statusText = `
+    <span class="accepted">
+    ✓ आपने Connection स्वीकार कर लिया है।
+    </span>
+    `;
+
+   }else if(c.status === "rejected"){
+
+    statusText = `
+    <span class="rejected">
+    ✕ Connection Request अस्वीकार की गई।
+    </span>
+    `;
+
+   }else{
+
+    statusText = safe(c.status || "अज्ञात");
+
+   }
+
+
+   return `
+
+    <div class="info connection-card">
+
+     <h3>🤝 Dealer की Connection Request</h3>
+
+     <p><b>Dealer का नाम:</b>
+     ${safe(dealer.full_name || "जानकारी उपलब्ध नहीं")}
+     </p>
+
+     <p><b>Dealer का शहर:</b>
+     ${safe(dealer.city || "जानकारी उपलब्ध नहीं")}
+     </p>
+
+     <p><b>Purchase Request ID:</b>
+     ${safe(c.purchase_request_id)}
+     </p>
+
+     <p><b>स्थिति:</b>
+     ${statusText}
+     </p>
+
+     <p><b>तारीख:</b>
+     ${c.created_at
+     ? new Date(c.created_at).toLocaleDateString("hi-IN")
+     : "-"}
+     </p>
+
+     ${buttons}
+
+     ${c.status === "pending"
+     ? `<p class="small-text">
+        🔒 आपकी स्वीकृति तक आपका मोबाइल नंबर सुरक्षित रहेगा।
+        </p>`
+     : ""}
+
+    </div>
+
+   `;
+
+  }).join("");
+
+
+ }catch(error){
+
+  console.error("Dealer Connections Error:",error);
+
+  box.textContent =
+  "Dealer Connections लोड नहीं हो पाईं। कृपया बाद में कोशिश करें।";
+
+ }
 
 }
 
+
+// ACCEPT / REJECT CONNECTION
+
+async function respondToConnection(connectionId,decision){
+
+ const message = decision === "accepted"
+ ? "क्या आप इस Dealer की Connection Request स्वीकार करना चाहती हैं?"
+ : "क्या आप इस Dealer की Connection Request अस्वीकार करना चाहती हैं?";
+
+ if(!confirm(message)) return;
+
+ const box =
+ document.getElementById("dealerConnections");
+
+ const buttons = box.querySelectorAll("button");
+
+ buttons.forEach(b=>b.disabled=true);
+
+ try{
+
+  const {data,error} = await db
+  .from("buyer_dealer_connections")
+  .update({
+
+   status:decision,
+
+   responded_at:new Date().toISOString()
+
+  })
+  .eq("id",connectionId)
+  .eq("buyer_id",user.id)
+  .eq("status","pending")
+  .select("id")
+  .maybeSingle();
+
+  if(error) throw error;
+
+  if(!data){
+
+   throw new Error(
+   "Request अपडेट नहीं हुई। कृपया Refresh करके दोबारा जाँचें।"
+   );
+
+  }
+
+  if(decision === "accepted"){
+
+   alert(
+   "Dealer Connection सफलतापूर्वक स्वीकार हो गया।"
+   );
+
+  }else{
+
+   alert(
+   "Dealer Connection Request अस्वीकार कर दी गई।"
+   );
+
+  }
+
+  await loadDealerConnections();
+
+ }catch(error){
+
+  console.error("Connection Response Error:",error);
+
+  alert(
+   "Request अपडेट नहीं हुई: " +
+   (error.message || "कृपया दोबारा कोशिश करें।")
+  );
+
+  buttons.forEach(b=>b.disabled=false);
+
+ }
+
 }
+
+
+// ACCEPT / REJECT BUTTON CLICK
+
+document
+.getElementById("dealerConnections")
+.addEventListener("click",async(event)=>{
+
+ const button =
+ event.target.closest("button[data-action]");
+
+ if(!button) return;
+
+ const connectionId = button.dataset.id;
+
+ if(button.dataset.action === "accept"){
+
+  await respondToConnection(
+   connectionId,
+   "accepted"
+  );
+
+ }
+
+ if(button.dataset.action === "reject"){
+
+  await respondToConnection(
+   connectionId,
+   "rejected"
+  );
+
+ }
+
+});
+
+
+// REFRESH CONNECTIONS
+
+document
+.getElementById("refreshConnectionsBtn")
+.onclick = async()=>{
+
+ const button =
+ document.getElementById("refreshConnectionsBtn");
+
+ button.disabled = true;
+
+ try{
+
+  await loadDealerConnections();
+
+ }finally{
+
+  button.disabled = false;
+
+ }
+
+};
+
+
+// GOOGLE LOGIN
 
 document.getElementById("loginBtn").onclick = async()=>{
 
-const {error} = await db.auth.signInWithOAuth({
+ const {error} = await db.auth.signInWithOAuth({
 
-provider:"google",
+  provider:"google",
 
-options:{
-redirectTo:window.location.href
-}
+  options:{
+   redirectTo:window.location.href
+  }
 
-});
+ });
 
-if(error) alert(error.message);
+ if(error) alert(error.message);
 
 };
+
+
+// PROFILE EDIT
 
 document.getElementById("editBtn").onclick = ()=>{
 
-document.getElementById("profileView").classList.add("hidden");
-document.getElementById("profileForm").classList.remove("hidden");
+ document.getElementById("profileView")
+ .classList.add("hidden");
+
+ document.getElementById("profileForm")
+ .classList.remove("hidden");
 
 };
+
+
+// CANCEL EDIT
 
 document.getElementById("cancelBtn").onclick = ()=>{
 
-document.getElementById("profileForm").classList.add("hidden");
-document.getElementById("profileView").classList.remove("hidden");
+ document.getElementById("profileForm")
+ .classList.add("hidden");
+
+ document.getElementById("profileView")
+ .classList.remove("hidden");
 
 };
 
-document.getElementById("saveBtn").onclick = saveProfile;
+
+// SAVE PROFILE
+
+document.getElementById("saveBtn").onclick =
+saveProfile;
+
+
+// LOGOUT
 
 document.getElementById("logoutBtn").onclick = async()=>{
 
-const {error} = await db.auth.signOut();
+ const {error} = await db.auth.signOut();
 
-if(error){
+ if(error){
 
-alert(error.message);
-return;
+  alert(error.message);
 
-}
+  return;
 
-window.location.reload();
+ }
+
+ window.location.reload();
 
 };
 
+
+// AUTH SESSION CHANGE
+
 db.auth.onAuthStateChange(()=>{
 
-setTimeout(loadAccount,300);
+ setTimeout(loadAccount,300);
 
 });
+
+
+// INITIAL LOAD
 
 loadAccount();
 
