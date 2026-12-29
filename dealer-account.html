@@ -1,0 +1,502 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JANSETU - Dealer Account</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fa;
+ color:#17243a;
+}
+header{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:20px 12px;
+}
+header h1{color:#ffad32;margin:0}
+nav{
+ background:white;
+ padding:13px 5px;
+ text-align:center;
+}
+nav a{
+ display:inline-block;
+ color:#123c70;
+ text-decoration:none;
+ font-weight:bold;
+ margin:5px 8px;
+}
+.container{
+ max-width:850px;
+ margin:20px auto;
+ padding:12px;
+}
+.card{
+ background:white;
+ border-radius:13px;
+ padding:17px;
+ margin-bottom:17px;
+ box-shadow:0 3px 12px #0001;
+}
+h2,h3{color:#153d70}
+button{
+ border:0;
+ border-radius:8px;
+ padding:12px 16px;
+ margin:5px 3px;
+ background:#102d55;
+ color:white;
+ font-size:15px;
+ cursor:pointer;
+}
+button:disabled{opacity:.5}
+.orange{background:#ed941c;color:#17243a}
+.green{background:#16834a}
+.red{background:#d93645}
+.info{
+ background:#f3f6fa;
+ padding:13px;
+ border-radius:9px;
+ margin:10px 0;
+ overflow-wrap:anywhere;
+ line-height:1.7;
+}
+.muted{color:#777;font-size:13px}
+.hidden{display:none!important}
+#status{text-align:center;padding:12px}
+footer{
+ background:#102d55;
+ color:white;
+ text-align:center;
+ padding:20px;
+ margin-top:25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>JANSETU</h1>
+<p>हर संपत्ति का सही साथी।</p>
+</header>
+
+<nav>
+<a href="index.html">होम</a>
+<a href="properties.html">प्रॉपर्टीज</a>
+<a href="dealer.html">डीलर्स</a>
+<a href="buyer.html">खरीदार अकाउंट</a>
+</nav>
+
+<div class="container">
+
+<h2 style="text-align:center">🤝 मेरा Dealer Account</h2>
+
+<div id="status">अकाउंट लोड हो रहा है...</div>
+
+<div id="loginBox" class="card hidden">
+<h3>Google से लॉगिन करें</h3>
+<p>Dealer Dashboard देखने के लिए लॉगिन करें।</p>
+<button class="orange" id="loginBtn">
+Google से लॉगिन
+</button>
+</div>
+
+<div id="accountBox" class="hidden">
+
+<div class="card">
+<h3>👤 Dealer प्रोफाइल</h3>
+<div id="dealerProfile" class="info"></div>
+</div>
+
+<div class="card">
+<h3>📋 Buyers की Property Requests</h3>
+<p class="muted">
+खरीदारों की जरूरत देखें और उनसे जुड़ने के लिए Request भेजें।
+</p>
+<div id="buyerRequests">Requests लोड हो रही हैं...</div>
+</div>
+
+<div class="card">
+<h3>🤝 मेरी Buyer Connections</h3>
+<div id="myConnections">Connections लोड हो रहे हैं...</div>
+</div>
+
+<div class="card">
+<h3>🔐 अकाउंट</h3>
+<p id="email"></p>
+<button class="red" id="logoutBtn">लॉगआउट</button>
+</div>
+
+</div>
+</div>
+
+<footer>
+<p><b>JANSETU</b></p>
+<p>हर संपत्ति का सही साथी।</p>
+<p>Farrukhabad | Fatehgarh | Uttar Pradesh</p>
+</footer>
+
+<script>
+const SUPABASE_URL =
+"https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const db = supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_ANON_KEY
+);
+
+let user = null;
+let dealerProfile = null;
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[c]);
+}
+
+async function loadAccount(){
+
+ const status=document.getElementById("status");
+
+ try{
+
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+
+  user=data.session?.user || null;
+
+  if(!user){
+   document.getElementById("loginBox")
+    .classList.remove("hidden");
+   document.getElementById("accountBox")
+    .classList.add("hidden");
+   status.textContent="लॉगिन आवश्यक है।";
+   return;
+  }
+
+  const {data:profile,error:profileError}=await db
+   .from("profiles")
+   .select("id,full_name,phone,city,roles")
+   .eq("id",user.id)
+   .maybeSingle();
+
+  if(profileError)throw profileError;
+
+  dealerProfile=profile;
+
+  if(!profile ||
+     !Array.isArray(profile.roles) ||
+     !profile.roles.includes("dealer")){
+
+   document.getElementById("loginBox")
+    .classList.add("hidden");
+   document.getElementById("accountBox")
+    .classList.add("hidden");
+
+   status.textContent=
+    "यह अकाउंट Dealer के रूप में रजिस्टर नहीं है।";
+   return;
+  }
+
+  document.getElementById("loginBox")
+   .classList.add("hidden");
+
+  document.getElementById("accountBox")
+   .classList.remove("hidden");
+
+  status.textContent="आपका Dealer Account तैयार है।";
+
+  document.getElementById("email").textContent=
+   "लॉगिन ईमेल: "+(user.email || "");
+
+  document.getElementById("dealerProfile").innerHTML=
+   "<b>नाम:</b> "+safe(profile.full_name || "-")+
+   "<br><b>शहर:</b> "+safe(profile.city || "-");
+
+  await loadBuyerRequests();
+  await loadMyConnections();
+
+ }catch(error){
+
+  console.error(error);
+  status.textContent=
+   "अकाउंट लोड नहीं हुआ: "+error.message;
+
+ }
+}
+
+async function loadBuyerRequests(){
+
+ const box=document.getElementById("buyerRequests");
+ box.textContent="Buyer Requests लोड हो रही हैं...";
+
+ try{
+
+  const {data,error}=await db.rpc(
+   "dealer_list_buyer_requests"
+  );
+
+  if(error)throw error;
+
+  if(!data || data.length===0){
+   box.textContent=
+    "अभी कोई सक्रिय Buyer Request उपलब्ध नहीं है।";
+   return;
+  }
+
+  box.innerHTML=data.map(r=>{
+
+   let action="";
+
+   if(r.connection_status==="pending"){
+    action='<p>⏳ Connection Request भेजी जा चुकी है।</p>';
+   }else if(r.connection_status==="accepted"){
+    action='<p>✅ Connection स्वीकार हो चुका है।</p>';
+   }else if(r.connection_status==="rejected"){
+    action='<p>❌ पिछली Request अस्वीकार हुई थी।</p>';
+   }else{
+    action=`
+     <button class="orange"
+      data-request="${safe(r.request_id)}"
+      data-buyer="${safe(r.buyer_id)}">
+      🤝 Connection Request भेजें
+     </button>
+    `;
+   }
+
+   return `
+    <div class="info">
+     <h3>${safe(r.title || "प्रॉपर्टी की जरूरत")}</h3>
+
+     <p><b>प्रॉपर्टी प्रकार:</b>
+     ${safe(r.property_type || "-")}</p>
+
+     <p><b>शहर:</b> ${safe(r.city || "-")}</p>
+
+     <p><b>लोकेशन:</b>
+     ${safe(r.location || "-")}</p>
+
+     <p><b>आवश्यक क्षेत्रफल:</b>
+     ${safe(r.area_required || "-")}
+     ${safe(r.area_unit || "")}</p>
+
+     <p><b>संबंधित प्रॉपर्टी की कीमत:</b>
+     ${safe(r.property_price || "उपलब्ध नहीं")}</p>
+
+     <p><b>विवरण:</b>
+     ${safe(r.description || "कोई विवरण नहीं")}</p>
+
+     <p><b>तारीख:</b>
+     ${r.created_at
+      ? new Date(r.created_at).toLocaleDateString("hi-IN")
+      : "-"}</p>
+
+     <p>🔒 Buyer की निजी जानकारी Connection स्वीकार होने तक सुरक्षित है।</p>
+
+     ${action}
+    </div>
+   `;
+  }).join("");
+
+  box.querySelectorAll("[data-request]").forEach(button=>{
+   button.onclick=()=>sendConnectionRequest(
+    button.dataset.request,
+    button.dataset.buyer,
+    button
+   );
+  });
+
+ }catch(error){
+
+  console.error(error);
+  box.textContent=
+   "Buyer Requests लोड नहीं हुईं: "+error.message;
+
+ }
+}
+
+async function sendConnectionRequest(
+ requestId,buyerId,button
+){
+
+ if(!user)return;
+
+ if(!confirm("क्या आप इस Buyer को Connection Request भेजना चाहते हैं?")){
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Request भेजी जा रही है...";
+
+ try{
+
+  const {error}=await db
+   .from("buyer_dealer_connections")
+   .insert({
+    dealer_id:user.id,
+    buyer_id:buyerId,
+    purchase_request_id:requestId,
+    status:"pending"
+   });
+
+  if(error)throw error;
+
+  alert("Connection Request सफलतापूर्वक भेज दी गई।");
+
+  await loadBuyerRequests();
+  await loadMyConnections();
+
+ }catch(error){
+
+  console.error(error);
+
+  alert(
+   error.code==="23505"
+   ? "इस Buyer Request पर आप पहले ही Request भेज चुके हैं।"
+   : "Request नहीं भेजी जा सकी: "+error.message
+  );
+
+  button.disabled=false;
+  button.textContent="🤝 Connection Request भेजें";
+
+ }
+}
+
+async function loadMyConnections(){
+
+ const box=document.getElementById("myConnections");
+ box.textContent="Connections लोड हो रहे हैं...";
+
+ try{
+
+  const {data,error}=await db
+   .from("buyer_dealer_connections")
+   .select("id,buyer_id,purchase_request_id,status,created_at")
+   .eq("dealer_id",user.id)
+   .order("created_at",{ascending:false});
+
+  if(error)throw error;
+
+  if(!data || data.length===0){
+   box.textContent="अभी कोई Buyer Connection नहीं है।";
+   return;
+  }
+
+  let html="";
+
+  for(const c of data){
+
+   let contactHTML="";
+
+   if(c.status==="accepted"){
+
+    const {data:contact,error:contactError}=await db
+     .rpc("get_connected_contact",{
+      other_user_id:c.buyer_id
+     });
+
+    if(contactError)throw contactError;
+
+    const person=contact && contact.length
+     ? contact[0] : null;
+
+    contactHTML=person ? `
+     <div class="info">
+      <h4>🔓 Buyer की संपर्क जानकारी</h4>
+      <p><b>नाम:</b> ${safe(person.full_name || "-")}</p>
+      <p><b>मोबाइल:</b> ${safe(person.phone || "-")}</p>
+      <p><b>शहर:</b> ${safe(person.city || "-")}</p>
+     </div>
+    ` : "<p>Contact जानकारी उपलब्ध नहीं है।</p>";
+
+   }else if(c.status==="pending"){
+
+    contactHTML=
+     "<p>🔒 Buyer की स्वीकृति का इंतजार है। Contact जानकारी सुरक्षित है।</p>";
+
+   }else{
+
+    contactHTML="<p>❌ Buyer ने Request अस्वीकार कर दी।</p>";
+
+   }
+
+   html+=`
+    <div class="info">
+     <p><b>Purchase Request ID:</b>
+     ${safe(c.purchase_request_id)}</p>
+
+     <p><b>स्थिति:</b>
+     ${safe(c.status)}</p>
+
+     <p><b>तारीख:</b>
+     ${c.created_at
+      ? new Date(c.created_at).toLocaleDateString("hi-IN")
+      : "-"}</p>
+
+     ${contactHTML}
+    </div>
+   `;
+  }
+
+  box.innerHTML=html;
+
+ }catch(error){
+
+  console.error(error);
+  box.textContent=
+   "Connections लोड नहीं हुए: "+error.message;
+
+ }
+}
+
+document.getElementById("loginBtn").onclick=async()=>{
+
+ const {error}=await db.auth.signInWithOAuth({
+  provider:"google",
+  options:{
+   redirectTo:window.location.href
+  }
+ });
+
+ if(error)alert(error.message);
+
+};
+
+document.getElementById("logoutBtn").onclick=async()=>{
+
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ window.location.reload();
+
+};
+
+db.auth.onAuthStateChange(()=>{
+ setTimeout(loadAccount,300);
+});
+
+loadAccount();
+</script>
+
+</body>
+</html>
