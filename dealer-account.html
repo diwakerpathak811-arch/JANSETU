@@ -180,7 +180,7 @@ async function loadAccount(){
   if(error)throw error;
 
   user=data.session?.user || null;
-
+console.log("LOGIN USER ID:", user?.id);
   if(!user){
    document.getElementById("loginBox")
     .classList.remove("hidden");
@@ -209,8 +209,8 @@ async function loadAccount(){
    document.getElementById("accountBox")
     .classList.add("hidden");
 
-   status.textContent=
-    "यह अकाउंट Dealer के रूप में रजिस्टर नहीं है।";
+  status.textContent=
+    "लॉगिन Gmail: " + (user.email || "नहीं मिली"); 
    return;
   }
 
