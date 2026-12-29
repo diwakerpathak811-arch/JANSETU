@@ -181,6 +181,8 @@ async function loadAccount(){
 
   user=data.session?.user || null;
 console.log("LOGIN USER ID:", user?.id);
+ document.getElementById("status").textContent =
+ "लॉगिन Gmail: " + (user?.email || "नहीं मिली");
   if(!user){
    document.getElementById("loginBox")
     .classList.remove("hidden");
