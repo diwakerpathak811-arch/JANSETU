@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -56,7 +57,7 @@ button{
  font-size:15px;
  cursor:pointer;
 }
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .orange{background:#ed941c;color:#17243a}
 .green{background:#16834a}
 .red{background:#d93645}
@@ -70,7 +71,11 @@ button:disabled{opacity:.5}
 }
 .muted{color:#777;font-size:13px}
 .hidden{display:none!important}
-#status{text-align:center;padding:12px}
+#status{
+ text-align:center;
+ padding:12px;
+ overflow-wrap:anywhere;
+}
 input{
  display:block;
  width:100%;
@@ -87,6 +92,12 @@ footer{
  text-align:center;
  padding:20px;
  margin-top:25px;
+}
+.message{
+ padding:10px;
+ border-radius:8px;
+ margin:8px 0;
+ line-height:1.5;
 }
 </style>
 </head>
@@ -122,7 +133,9 @@ footer{
 <div class="card">
 <h3>👤 Dealer प्रोफाइल</h3>
 
-<div id="dealerProfile" class="info"></div>
+<div id="dealerProfile" class="info">
+प्रोफाइल लोड हो रही है...
+</div>
 
 <button class="orange" id="editProfileBtn">
 ✏️ प्रोफाइल एडिट करें
@@ -130,34 +143,55 @@ footer{
 
 <div id="editProfileBox" class="hidden">
 
+<hr>
+
 <h3>प्रोफाइल अपडेट करें</h3>
 
 <label for="editName">पूरा नाम</label>
-<input id="editName" type="text" placeholder="अपना नाम लिखें">
+<input
+ id="editName"
+ type="text"
+ maxlength="100"
+ placeholder="अपना पूरा नाम लिखें"
+>
 
 <label for="editPhone">मोबाइल नंबर</label>
-<input id="editPhone" type="tel" placeholder="मोबाइल नंबर लिखें">
+<input
+ id="editPhone"
+ type="tel"
+ maxlength="15"
+ placeholder="मोबाइल नंबर लिखें"
+>
 
 <label for="editCity">शहर</label>
-<input id="editCity" type="text" placeholder="अपना शहर लिखें">
+<input
+ id="editCity"
+ type="text"
+ maxlength="100"
+ placeholder="अपना शहर लिखें"
+>
+
+<div id="profileMessage" class="muted"></div>
 
 <button class="green" id="saveProfileBtn">सेव करें</button>
 <button class="red" id="cancelProfileBtn">रद्द करें</button>
 
-<p id="profileMessage" class="muted"></p>
 </div>
 </div>
 
 <div class="card">
 <h3>📋 Buyers की Property Requests</h3>
+
 <p class="muted">
 खरीदारों की जरूरत देखें और उनसे जुड़ने के लिए Request भेजें।
 </p>
+
 <div id="buyerRequests">Requests लोड हो रही हैं...</div>
 </div>
 
 <div class="card">
 <h3>🤝 मेरी Buyer Connections</h3>
+
 <div id="myConnections">Connections लोड हो रहे हैं...</div>
 </div>
 
@@ -177,6 +211,10 @@ footer{
 </footer>
 
 <script>
+"use strict";
+
+/* SUPABASE CONFIGURATION */
+
 const SUPABASE_URL =
 "https://mvxqjhaiqgvbllljkgso.supabase.co";
 
@@ -188,28 +226,53 @@ const db = supabase.createClient(
  SUPABASE_ANON_KEY
 );
 
+/* GLOBAL VARIABLES */
+
 let user = null;
 let dealerProfile = null;
+let accountLoading = false;
+
+/* SAFE HTML */
 
 function safe(value){
- return String(value ?? "").replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
- })[c]);
+
+ return String(value ?? "").replace(/[&<>"']/g,function(c){
+
+  return {
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  }[c];
+
+ });
+
 }
+
+/* STATUS MESSAGE */
+
+function showStatus(message){
+
+ document.getElementById("status").textContent = message;
+
+}
+
+/* DEALER PROFILE DISPLAY */
 
 function renderDealerProfile(){
 
- const profile = dealerProfile || {};
+ const p = dealerProfile || {};
 
  document.getElementById("dealerProfile").innerHTML =
-  "<b>नाम:</b> "+safe(profile.full_name || "-")+
-  "<br><b>मोबाइल:</b> "+safe(profile.phone || "-")+
-  "<br><b>शहर:</b> "+safe(profile.city || "-");
+
+  "<b>नाम:</b> "+safe(p.full_name || "-")+
+  "<br><b>मोबाइल:</b> "+safe(p.phone || "-")+
+  "<br><b>शहर:</b> "+safe(p.city || "-");
+
 }
+
+/* OPEN PROFILE EDIT FORM */
 
 function openProfileEditor(){
 
@@ -231,7 +294,10 @@ function openProfileEditor(){
 
  document.getElementById("editProfileBtn")
   .classList.add("hidden");
+
 }
+
+/* CLOSE PROFILE EDIT FORM */
 
 function closeProfileEditor(){
 
@@ -240,31 +306,51 @@ function closeProfileEditor(){
 
  document.getElementById("editProfileBtn")
   .classList.remove("hidden");
+
 }
+
+/* SAVE DEALER PROFILE */
 
 async function saveDealerProfile(){
 
  if(!user)return;
 
- const name = document.getElementById("editName").value.trim();
- const phone = document.getElementById("editPhone").value.trim();
- const city = document.getElementById("editCity").value.trim();
+ const name =
+  document.getElementById("editName").value.trim();
 
- const message = document.getElementById("profileMessage");
- const button = document.getElementById("saveProfileBtn");
+ const phone =
+  document.getElementById("editPhone").value.trim();
+
+ const city =
+  document.getElementById("editCity").value.trim();
+
+ const message =
+  document.getElementById("profileMessage");
+
+ const button =
+  document.getElementById("saveProfileBtn");
 
  if(!name || !phone || !city){
-  message.textContent = "कृपया नाम, मोबाइल और शहर तीनों भरें।";
+
+  message.textContent =
+   "कृपया नाम, मोबाइल और शहर तीनों भरें।";
+
   return;
+
  }
 
  if(!/^[0-9+\-\s]{10,15}$/.test(phone)){
-  message.textContent = "कृपया सही मोबाइल नंबर भरें।";
+
+  message.textContent =
+   "कृपया सही मोबाइल नंबर भरें।";
+
   return;
+
  }
 
  button.disabled = true;
  button.textContent = "सेव हो रहा है...";
+
  message.textContent = "";
 
  try{
@@ -283,20 +369,27 @@ async function saveDealerProfile(){
   if(error)throw error;
 
   if(!data){
-   throw new Error("प्रोफाइल अपडेट नहीं हुई। Supabase की Update Policy जाँचें।");
+
+   throw new Error(
+    "प्रोफाइल अपडेट नहीं हुई। Supabase Update Policy जाँचनी होगी।"
+   );
+
   }
 
   dealerProfile = data;
 
   renderDealerProfile();
+
   closeProfileEditor();
 
   alert("Dealer प्रोफाइल सफलतापूर्वक अपडेट हो गई।");
 
  }catch(error){
 
-  console.error(error);
-  message.textContent = "सेव नहीं हुआ: "+error.message;
+  console.error("PROFILE UPDATE ERROR:",error);
+
+  message.textContent =
+   "सेव नहीं हुआ: "+error.message;
 
  }finally{
 
@@ -304,20 +397,30 @@ async function saveDealerProfile(){
   button.textContent = "सेव करें";
 
  }
+
 }
 
+/* LOAD DEALER ACCOUNT */
+
 async function loadAccount(){
+
+ if(accountLoading)return;
+
+ accountLoading = true;
 
  const status = document.getElementById("status");
 
  try{
 
   const {data,error} = await db.auth.getSession();
+
   if(error)throw error;
 
   user = data.session?.user || null;
 
   if(!user){
+
+   dealerProfile = null;
 
    document.getElementById("loginBox")
     .classList.remove("hidden");
@@ -325,8 +428,10 @@ async function loadAccount(){
    document.getElementById("accountBox")
     .classList.add("hidden");
 
-   status.textContent = "लॉगिन आवश्यक है।";
+   showStatus("लॉगिन आवश्यक है।");
+
    return;
+
   }
 
   const {data:profile,error:profileError} = await db
@@ -339,9 +444,11 @@ async function loadAccount(){
 
   dealerProfile = profile;
 
-  if(!profile ||
-     !Array.isArray(profile.roles) ||
-     !profile.roles.includes("dealer")){
+  if(
+   !profile ||
+   !Array.isArray(profile.roles) ||
+   !profile.roles.includes("dealer")
+  ){
 
    document.getElementById("loginBox")
     .classList.add("hidden");
@@ -349,9 +456,12 @@ async function loadAccount(){
    document.getElementById("accountBox")
     .classList.add("hidden");
 
-   status.textContent =
-    "यह अकाउंट Dealer के रूप में रजिस्टर नहीं है।";
+   showStatus(
+    "यह अकाउंट Dealer के रूप में रजिस्टर नहीं है।"
+   );
+
    return;
+
   }
 
   document.getElementById("loginBox")
@@ -360,7 +470,7 @@ async function loadAccount(){
   document.getElementById("accountBox")
    .classList.remove("hidden");
 
-  status.textContent = "आपका Dealer Account तैयार है।";
+  showStatus("आपका Dealer Account तैयार है।");
 
   document.getElementById("email").textContent =
    "लॉगिन ईमेल: "+(user.email || "");
@@ -368,21 +478,31 @@ async function loadAccount(){
   renderDealerProfile();
 
   await loadBuyerRequests();
+
   await loadMyConnections();
 
  }catch(error){
 
-  console.error(error);
+  console.error("ACCOUNT LOAD ERROR:",error);
 
-  status.textContent =
-   "अकाउंट लोड नहीं हुआ: "+error.message;
+  showStatus(
+   "अकाउंट लोड नहीं हुआ: "+error.message
+  );
+
+ }finally{
+
+  accountLoading = false;
 
  }
+
 }
+
+/* LOAD BUYER PROPERTY REQUESTS */
 
 async function loadBuyerRequests(){
 
  const box = document.getElementById("buyerRequests");
+
  box.textContent = "Buyer Requests लोड हो रही हैं...";
 
  try{
@@ -394,9 +514,12 @@ async function loadBuyerRequests(){
   if(error)throw error;
 
   if(!data || data.length===0){
+
    box.textContent =
     "अभी कोई सक्रिय Buyer Request उपलब्ध नहीं है।";
+
    return;
+
   }
 
   box.innerHTML = data.map(r=>{
@@ -405,15 +528,18 @@ async function loadBuyerRequests(){
 
    if(r.connection_status==="pending"){
 
-    action = "<p>⏳ Connection Request भेजी जा चुकी है।</p>";
+    action =
+     "<p>⏳ Connection Request भेजी जा चुकी है।</p>";
 
    }else if(r.connection_status==="accepted"){
 
-    action = "<p>✅ Connection स्वीकार हो चुका है।</p>";
+    action =
+     "<p>✅ Connection स्वीकार हो चुका है।</p>";
 
    }else if(r.connection_status==="rejected"){
 
-    action = "<p>❌ पिछली Request अस्वीकार हुई थी।</p>";
+    action =
+     "<p>❌ पिछली Request अस्वीकार हुई थी।</p>";
 
    }else{
 
@@ -424,6 +550,7 @@ async function loadBuyerRequests(){
       🤝 Connection Request भेजें
      </button>
     `;
+
    }
 
    return `
@@ -431,30 +558,49 @@ async function loadBuyerRequests(){
 
      <h3>${safe(r.title || "प्रॉपर्टी की जरूरत")}</h3>
 
-     <p><b>प्रॉपर्टी प्रकार:</b>
-     ${safe(r.property_type || "-")}</p>
+     <p>
+      <b>प्रॉपर्टी प्रकार:</b>
+      ${safe(r.property_type || "-")}
+     </p>
 
-     <p><b>शहर:</b> ${safe(r.city || "-")}</p>
+     <p>
+      <b>शहर:</b>
+      ${safe(r.city || "-")}
+     </p>
 
-     <p><b>लोकेशन:</b>
-     ${safe(r.location || "-")}</p>
+     <p>
+      <b>लोकेशन:</b>
+      ${safe(r.location || "-")}
+     </p>
 
-     <p><b>आवश्यक क्षेत्रफल:</b>
-     ${safe(r.area_required || "-")}
-     ${safe(r.area_unit || "")}</p>
+     <p>
+      <b>आवश्यक क्षेत्रफल:</b>
+      ${safe(r.area_required || "-")}
+      ${safe(r.area_unit || "")}
+     </p>
 
-     <p><b>संबंधित प्रॉपर्टी की कीमत:</b>
-     ${safe(r.property_price || "उपलब्ध नहीं")}</p>
+     <p>
+      <b>संबंधित प्रॉपर्टी की कीमत:</b>
+      ${safe(r.property_price || "उपलब्ध नहीं")}
+     </p>
 
-     <p><b>विवरण:</b>
-     ${safe(r.description || "कोई विवरण नहीं")}</p>
+     <p>
+      <b>विवरण:</b>
+      ${safe(r.description || "कोई विवरण नहीं")}
+     </p>
 
-     <p><b>तारीख:</b>
-     ${r.created_at
-      ? new Date(r.created_at).toLocaleDateString("hi-IN")
-      : "-"}</p>
+     <p>
+      <b>तारीख:</b>
+      ${
+       r.created_at
+       ? new Date(r.created_at).toLocaleDateString("hi-IN")
+       : "-"
+      }
+     </p>
 
-     <p>🔒 Buyer की निजी जानकारी Connection स्वीकार होने तक सुरक्षित है।</p>
+     <p>
+      🔒 Buyer की निजी जानकारी Connection स्वीकार होने तक सुरक्षित है।
+     </p>
 
      ${action}
 
@@ -465,31 +611,44 @@ async function loadBuyerRequests(){
 
   box.querySelectorAll("[data-request]").forEach(button=>{
 
-   button.onclick = ()=>sendConnectionRequest(
-    button.dataset.request,
-    button.dataset.buyer,
-    button
-   );
+   button.onclick = function(){
+
+    sendConnectionRequest(
+     button.dataset.request,
+     button.dataset.buyer,
+     button
+    );
+
+   };
 
   });
 
  }catch(error){
 
-  console.error(error);
+  console.error("BUYER REQUEST ERROR:",error);
 
   box.textContent =
    "Buyer Requests लोड नहीं हुईं: "+error.message;
 
  }
+
 }
 
-async function sendConnectionRequest(requestId,buyerId,button){
+/* SEND BUYER CONNECTION REQUEST */
+
+async function sendConnectionRequest(
+ requestId,
+ buyerId,
+ button
+){
 
  if(!user)return;
 
- if(!confirm("क्या आप इस Buyer को Connection Request भेजना चाहते हैं?")){
-  return;
- }
+ const confirmed = confirm(
+  "क्या आप इस Buyer को Connection Request भेजना चाहते हैं?"
+ );
+
+ if(!confirmed)return;
 
  button.disabled = true;
  button.textContent = "Request भेजी जा रही है...";
@@ -507,14 +666,17 @@ async function sendConnectionRequest(requestId,buyerId,button){
 
   if(error)throw error;
 
-  alert("Connection Request सफलतापूर्वक भेज दी गई।");
+  alert(
+   "Connection Request सफलतापूर्वक भेज दी गई।"
+  );
 
   await loadBuyerRequests();
+
   await loadMyConnections();
 
  }catch(error){
 
-  console.error(error);
+  console.error("CONNECTION REQUEST ERROR:",error);
 
   alert(
    error.code==="23505"
@@ -523,14 +685,20 @@ async function sendConnectionRequest(requestId,buyerId,button){
   );
 
   button.disabled = false;
-  button.textContent = "🤝 Connection Request भेजें";
+
+  button.textContent =
+   "🤝 Connection Request भेजें";
 
  }
+
 }
+
+/* LOAD BUYER CONNECTIONS */
 
 async function loadMyConnections(){
 
  const box = document.getElementById("myConnections");
+
  box.textContent = "Connections लोड हो रहे हैं...";
 
  try{
@@ -544,8 +712,12 @@ async function loadMyConnections(){
   if(error)throw error;
 
   if(!data || data.length===0){
-   box.textContent = "अभी कोई Buyer Connection नहीं है।";
+
+   box.textContent =
+    "अभी कोई Buyer Connection नहीं है।";
+
    return;
+
   }
 
   let html = "";
@@ -563,15 +735,31 @@ async function loadMyConnections(){
 
     if(contactError)throw contactError;
 
-    const person = contact && contact.length
-     ? contact[0] : null;
+    const person =
+     contact && contact.length
+     ? contact[0]
+     : null;
 
     contactHTML = person ? `
      <div class="info">
+
       <h4>🔓 Buyer की संपर्क जानकारी</h4>
-      <p><b>नाम:</b> ${safe(person.full_name || "-")}</p>
-      <p><b>मोबाइल:</b> ${safe(person.phone || "-")}</p>
-      <p><b>शहर:</b> ${safe(person.city || "-")}</p>
+
+      <p>
+       <b>नाम:</b>
+       ${safe(person.full_name || "-")}
+      </p>
+
+      <p>
+       <b>मोबाइल:</b>
+       ${safe(person.phone || "-")}
+      </p>
+
+      <p>
+       <b>शहर:</b>
+       ${safe(person.city || "-")}
+      </p>
+
      </div>
     ` : "<p>Contact जानकारी उपलब्ध नहीं है।</p>";
 
@@ -590,34 +778,46 @@ async function loadMyConnections(){
    html += `
     <div class="info">
 
-     <p><b>Purchase Request ID:</b>
-     ${safe(c.purchase_request_id)}</p>
+     <p>
+      <b>Purchase Request ID:</b>
+      ${safe(c.purchase_request_id)}
+     </p>
 
-     <p><b>स्थिति:</b>
-     ${safe(c.status)}</p>
+     <p>
+      <b>स्थिति:</b>
+      ${safe(c.status)}
+     </p>
 
-     <p><b>तारीख:</b>
-     ${c.created_at
-      ? new Date(c.created_at).toLocaleDateString("hi-IN")
-      : "-"}</p>
+     <p>
+      <b>तारीख:</b>
+      ${
+       c.created_at
+       ? new Date(c.created_at).toLocaleDateString("hi-IN")
+       : "-"
+      }
+     </p>
 
      ${contactHTML}
 
     </div>
    `;
+
   }
 
   box.innerHTML = html;
 
  }catch(error){
 
-  console.error(error);
+  console.error("CONNECTION LOAD ERROR:",error);
 
   box.textContent =
    "Connections लोड नहीं हुए: "+error.message;
 
  }
+
 }
+
+/* BUTTON EVENTS */
 
 document.getElementById("editProfileBtn").onclick =
  openProfileEditor;
@@ -628,37 +828,86 @@ document.getElementById("cancelProfileBtn").onclick =
 document.getElementById("saveProfileBtn").onclick =
  saveDealerProfile;
 
-document.getElementById("loginBtn").onclick = async()=>{
+/* GOOGLE LOGIN */
 
- const {error} = await db.auth.signInWithOAuth({
-  provider:"google",
-  options:{
-   redirectTo:window.location.href
-  }
- });
+document.getElementById("loginBtn").onclick = async function(){
 
- if(error)alert(error.message);
+ this.disabled = true;
 
-};
+ try{
 
-document.getElementById("logoutBtn").onclick = async()=>{
+  const {error} = await db.auth.signInWithOAuth({
 
- const {error} = await db.auth.signOut();
+   provider:"google",
 
- if(error){
-  alert(error.message);
-  return;
+   options:{
+    redirectTo:window.location.href
+   }
+
+  });
+
+  if(error)throw error;
+
+ }catch(error){
+
+  console.error("LOGIN ERROR:",error);
+
+  alert("Google Login नहीं हुआ: "+error.message);
+
+  this.disabled = false;
+
  }
 
- window.location.reload();
+};
+
+/* LOGOUT */
+
+document.getElementById("logoutBtn").onclick = async function(){
+
+ const confirmed = confirm(
+  "क्या आप लॉगआउट करना चाहते हैं?"
+ );
+
+ if(!confirmed)return;
+
+ this.disabled = true;
+
+ try{
+
+  const {error} = await db.auth.signOut();
+
+  if(error)throw error;
+
+  window.location.reload();
+
+ }catch(error){
+
+  console.error("LOGOUT ERROR:",error);
+
+  alert("Logout नहीं हुआ: "+error.message);
+
+  this.disabled = false;
+
+ }
 
 };
 
-db.auth.onAuthStateChange(()=>{
- setTimeout(loadAccount,300);
+/* AUTH STATE */
+
+db.auth.onAuthStateChange(function(){
+
+ setTimeout(function(){
+
+  loadAccount();
+
+ },300);
+
 });
 
+/* INITIAL LOAD */
+
 loadAccount();
+
 </script>
 
 </body>
