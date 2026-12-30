@@ -1,0 +1,30 @@
+
+{
+  "id": "/JANSETU/",
+  "name": "JANSETU - हर संपत्ति का सही साथी",
+  "short_name": "JANSETU",
+  "description": "खरीदारों, विक्रेताओं और प्रॉपर्टी डीलर्स का डिजिटल प्लेटफॉर्म।",
+  "lang": "hi",
+  "start_url": "/JANSETU/",
+  "scope": "/JANSETU/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#102b50",
+  "prefer_related_applications": false,
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/JANSETU/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/JANSETU/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
