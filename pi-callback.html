@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JANSETU - Pi Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #102b50;
+      text-align: center;
+      padding: 40px 15px;
+    }
+    .box {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      max-width: 450px;
+      margin: 30px auto;
+      box-shadow: 0 3px 15px #0001;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>JANSETU Pi Login</h2>
+    <p id="status">Pi Login की पुष्टि हो रही है...</p>
+    <a href="https://jansetu-q35.netlify.app/">JANSETU होम पर जाएँ</a>
+  </div>
+
+  <script>
+  (async function () {
+    const status = document.getElementById("status");
+    const params = new URLSearchParams(location.hash.slice(1));
+
+    const accessToken = params.get("access_token");
+    const returnedState = params.get("state");
+    const error = params.get("error");
+
+    const expectedState = sessionStorage.getItem("pi_oauth_state");
+    sessionStorage.removeItem("pi_oauth_state");
+
+    history.replaceState(null, "", location.pathname);
+
+    if (!expectedState || returnedState !== expectedState) {
+      status.textContent = "Login सुरक्षा जाँच विफल हुई। दोबारा प्रयास करें।";
+      return;
+    }
+
+    if (error) {
+      status.textContent = "Pi Login पूरा नहीं हुआ: " + error;
+      return;
+    }
+
+    if (!accessToken) {
+      status.textContent = "Pi Access Token नहीं मिला।";
+      return;
+    }
+
+    try {
+      const response = await fetch("https://api.minepi.com/v2/me", {
+        headers: {
+          Authorization: "Bearer " + accessToken
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error("Pi पहचान सत्यापित नहीं हो सकी।");
+      }
+
+      const user = await response.json();
+
+      sessionStorage.setItem("jansetu_pi_uid", user.uid);
+      sessionStorage.setItem("jansetu_pi_username", user.username);
+
+      status.textContent =
+        "Pi Login सफल! स्वागत है " + user.username;
+
+    } catch (err) {
+      status.textContent = "त्रुटि: " + err.message;
+    }
+  })();
+  </script>
+</body>
+</html>
