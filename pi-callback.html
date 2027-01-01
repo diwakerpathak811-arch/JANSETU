@@ -27,7 +27,7 @@
   <div class="box">
     <h2>JANSETU Pi Login</h2>
     <p id="status">Pi Login की पुष्टि हो रही है...</p>
-    <a href="https://jansetu-q35.netlify.app/">JANSETU होम पर जाएँ</a>
+    <a href="https://jansetu-q35c.netlify.app/">JANSETU होम पर जाएँ</a>
   </div>
 
   <script>
@@ -44,15 +44,16 @@
 
     history.replaceState(null, "", location.pathname);
 
-    if (!expectedState || returnedState !== expectedState) {
-      status.textContent = "Login सुरक्षा जाँच विफल हुई। दोबारा प्रयास करें।";
-      return;
-    }
-
     if (error) {
-      status.textContent = "Pi Login पूरा नहीं हुआ: " + error;
-      return;
-    }
+  status.textContent = "Pi Login पूरा नहीं हुआ: " + error;
+  return;
+}
+
+if (!expectedState || returnedState !== expectedState) {
+  status.textContent = "Login सुरक्षा जाँच विफल हुई। दोबारा प्रयास करें।";
+  return;
+}
+    
 
     if (!accessToken) {
       status.textContent = "Pi Access Token नहीं मिला।";
