@@ -37,15 +37,15 @@
     );
 
     const accessToken = params.get("access_token");
-    const returnedState = params.get("state");
-    const error = params.get("error");
+const returnedState = params.get("state");
+const error = params.get("error");
 
-    const expectedState =
-      sessionStorage.getItem("pi_oauth_state");
+const expectedState =
+  localStorage.getItem("pi_oauth_state");
 
-    sessionStorage.removeItem("pi_oauth_state");
+localStorage.removeItem("pi_oauth_state");
 
-    history.replaceState(null, "", location.pathname);
+history.replaceState(null, "", location.pathname);
 
     if (error) {
       status.textContent = "Pi Login असफल: " + error;
