@@ -27,33 +27,39 @@
   <div class="box">
     <h2>JANSETU Pi Login</h2>
     <p id="status">Pi Login की पुष्टि हो रही है...</p>
-    <a href="https://jansetu-q35c.netlify.app/">JANSETU होम पर जाएँ</a>
+    <a href="https://diwakerpathak811-arch.github.io/JANSETU/">
+      JANSETU होम पर जाएँ
+    </a>
   </div>
 
   <script>
   (async function () {
     const status = document.getElementById("status");
-    const params = new URLSearchParams(location.hash.slice(1));
+
+    const params = new URLSearchParams(
+      window.location.hash.substring(1)
+    );
 
     const accessToken = params.get("access_token");
     const returnedState = params.get("state");
     const error = params.get("error");
 
-    const expectedState = sessionStorage.getItem("pi_oauth_state");
+    const expectedState =
+      sessionStorage.getItem("pi_oauth_state");
+
     sessionStorage.removeItem("pi_oauth_state");
 
     history.replaceState(null, "", location.pathname);
 
     if (error) {
-  status.textContent = "Pi Login पूरा नहीं हुआ: " + error;
-  return;
-}
+      status.textContent = "Pi Login असफल: " + error;
+      return;
+    }
 
-if (!expectedState || returnedState !== expectedState) {
-  status.textContent = "Login सुरक्षा जाँच विफल हुई। दोबारा प्रयास करें।";
-  return;
-}
-    
+    if (!expectedState || returnedState !== expectedState) {
+      status.textContent = "सुरक्षा जाँच विफल। दोबारा Login करें।";
+      return;
+    }
 
     if (!accessToken) {
       status.textContent = "Pi Access Token नहीं मिला।";
@@ -61,23 +67,41 @@ if (!expectedState || returnedState !== expectedState) {
     }
 
     try {
-      const response = await fetch("https://api.minepi.com/v2/me", {
-        headers: {
-          Authorization: "Bearer " + accessToken
+      const response = await fetch(
+        "https://mvxqjhaiqgvbllljkgso.supabase.co/functions/v1/pi-auth",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z",
+            "Authorization": "Bearer sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z"
+          },
+          body: JSON.stringify({
+            accessToken: accessToken
+          })
         }
-      });
+      );
 
-      if (!response.ok) {
-        throw new Error("Pi पहचान सत्यापित नहीं हो सकी।");
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Pi पहचान सत्यापित नहीं हुई।"
+        );
       }
 
-      const user = await response.json();
+      sessionStorage.setItem(
+        "jansetu_pi_uid",
+        result.uid
+      );
 
-      sessionStorage.setItem("jansetu_pi_uid", user.uid);
-      sessionStorage.setItem("jansetu_pi_username", user.username);
+      sessionStorage.setItem(
+        "jansetu_pi_username",
+        result.username
+      );
 
       status.textContent =
-        "Pi Login सफल! स्वागत है " + user.username;
+        "Pi Login सफल! स्वागत है " + result.username;
 
     } catch (err) {
       status.textContent = "त्रुटि: " + err.message;
