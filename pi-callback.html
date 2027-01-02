@@ -32,55 +32,84 @@
   (async function () {
     const status = document.getElementById("status");
 
+    const SUPABASE_URL =
+      "https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
     const params = new URLSearchParams(
       window.location.hash.substring(1)
     );
 
     const accessToken = params.get("access_token");
-const returnedState = params.get("state");
-const error = params.get("error");
+    const returnedState = params.get("state");
+    const error = params.get("error");
 
-const expectedState =
-  localStorage.getItem("pi_oauth_state");
-
-localStorage.removeItem("pi_oauth_state");
-
-history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", location.pathname);
 
     if (error) {
       status.textContent = "Pi Login असफल: " + error;
       return;
     }
 
-       if (!expectedState) {
-      status.textContent = "सुरक्षा जाँच: Login की saved state नहीं मिली।";
-      return;
-    }
-
     if (!returnedState) {
-      status.textContent = "सुरक्षा जाँच: Pi से returned state नहीं मिली।";
+      status.textContent =
+        "Pi से सुरक्षा State नहीं मिली।";
       return;
     }
 
-    if (returnedState !== expectedState) {
-      status.textContent = "सुरक्षा जाँच: दोनों state अलग हैं।";
+    if (!/^[a-f0-9]{64}$/.test(returnedState)) {
+      status.textContent =
+        "Pi की सुरक्षा State का प्रारूप गलत है।";
       return;
     }
 
     if (!accessToken) {
       status.textContent = "Pi Access Token नहीं मिला।";
       return;
-    } 
+    }
 
     try {
-      const response = await fetch(
-        "https://mvxqjhaiqgvbllljkgso.supabase.co/functions/v1/pi-auth",
+      status.textContent =
+        "सर्वर पर सुरक्षा की पुष्टि हो रही है...";
+
+      const stateResponse = await fetch(
+        SUPABASE_URL + "/functions/v1/pi-state",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "apikey": "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z",
-            "Authorization": "Bearer sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z"
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY
+          },
+          body: JSON.stringify({
+            action: "verify",
+            state: returnedState
+          })
+        }
+      );
+
+      const stateResult = await stateResponse.json();
+
+      if (!stateResponse.ok || !stateResult.success) {
+        throw new Error(
+          stateResult.error ||
+          "Pi सुरक्षा State सत्यापित नहीं हुई।"
+        );
+      }
+
+      status.textContent =
+        "सुरक्षा सफल! Pi पहचान जाँची जा रही है...";
+
+      const response = await fetch(
+        SUPABASE_URL + "/functions/v1/pi-auth",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY
           },
           body: JSON.stringify({
             accessToken: accessToken
@@ -105,10 +134,10 @@ history.replaceState(null, "", location.pathname);
       );
 
     } catch (err) {
+      console.error("JANSETU Pi Callback:", err);
       status.textContent = "त्रुटि: " + err.message;
     }
   })();
   </script>
 </body>
 </html>
-
