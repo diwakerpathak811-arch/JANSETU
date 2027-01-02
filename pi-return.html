@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JANSETU - Pi Account Linking</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #102b50;
+      text-align: center;
+      padding: 35px 15px;
+    }
+    .box {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      max-width: 450px;
+      margin: 30px auto;
+      box-shadow: 0 3px 15px #0001;
+    }
+    a {
+      color: #d97706;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>JANSETU Pi Login</h2>
+    <p id="status">Pi अकाउंट जोड़ा जा रहा है...</p>
+    <a href="https://diwakerpathak811-arch.github.io/JANSETU/">
+      JANSETU होम पर जाएँ
+    </a>
+  </div>
+
+  <script>
+    (async function () {
+      const status = document.getElementById("status");
+
+      const SUPABASE_URL =
+        "https://mvxqjhaiqgvbllljkgso.supabase.co";
+
+      const SUPABASE_KEY =
+        "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+      const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+      );
+
+      const params = new URLSearchParams(window.location.search);
+      const ticket = params.get("ticket");
+
+      history.replaceState(null, "", location.pathname);
+
+      if (!ticket || !/^[a-f0-9]{64}$/.test(ticket)) {
+        status.textContent =
+          "सुरक्षा टिकट नहीं मिला। कृपया Pi Login दोबारा करें।";
+        return;
+      }
+
+      try {
+        const { data, error } =
+          await supabaseClient.auth.getSession();
+
+        if (error) throw error;
+
+        const session = data.session;
+
+        if (!session) {
+          status.textContent =
+            "पहले JANSETU में Google से लॉगिन करें। फिर Pi Login दोबारा शुरू करें।";
+          return;
+        }
+
+        const response = await fetch(
+          SUPABASE_URL + "/functions/v1/pi-link",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_KEY,
+              "Authorization": "Bearer " + session.access_token
+            },
+            body: JSON.stringify({ ticket: ticket })
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.error || "Pi अकाउंट लिंक नहीं हो पाया।"
+          );
+        }
+
+        status.textContent =
+          "सफलता! आपका Pi अकाउंट @" +
+          result.username +
+          " JANSETU खाते से जुड़ गया है।";
+
+      } catch (err) {
+        console.error("JANSETU Pi Link:", err);
+        status.textContent =
+          "त्रुटि: " + err.message;
+      }
+    })();
+  </script>
+</body>
+</html>
