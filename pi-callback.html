@@ -52,15 +52,25 @@ history.replaceState(null, "", location.pathname);
       return;
     }
 
-    if (!expectedState || returnedState !== expectedState) {
-      status.textContent = "सुरक्षा जाँच विफल। दोबारा Login करें।";
+       if (!expectedState) {
+      status.textContent = "सुरक्षा जाँच: Login की saved state नहीं मिली।";
+      return;
+    }
+
+    if (!returnedState) {
+      status.textContent = "सुरक्षा जाँच: Pi से returned state नहीं मिली।";
+      return;
+    }
+
+    if (returnedState !== expectedState) {
+      status.textContent = "सुरक्षा जाँच: दोनों state अलग हैं।";
       return;
     }
 
     if (!accessToken) {
       status.textContent = "Pi Access Token नहीं मिला।";
       return;
-    }
+    } 
 
     try {
       const response = await fetch(
