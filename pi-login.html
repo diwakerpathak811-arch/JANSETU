@@ -33,13 +33,9 @@
       width: 100%;
       cursor: pointer;
     }
-    button:disabled {
-      opacity: 0.6;
-    }
   </style>
 </head>
 <body>
-
 <div class="box">
   <h2>JANSETU</h2>
   <p>Pi Network से सुरक्षित Login करें।</p>
@@ -48,17 +44,17 @@
 </div>
 
 <script>
-const PI_CLIENT_ID =
-  "QVWHV2LfD89yBGN7s5Jl16cSCvQT4k4J8mTCKzLVyKk";
-
-const PI_REDIRECT_URI =
-  "https://jansetu-q35c.netlify.app/pi-callback.html";
-
 const SUPABASE_URL =
   "https://mvxqjhaiqgvbllljkgso.supabase.co";
 
 const SUPABASE_KEY =
   "sb_publishable_C-y_qCVWXu6L9HUQungENA_m05pkE8z";
+
+const PI_CLIENT_ID =
+  "QVWHV2LfD89yBGN7s5Jl16cSCvQT4k4J8mTCKzLVyKk";
+
+const PI_REDIRECT_URI =
+  "https://jansetu-q35c.netlify.app/pi-callback.html";
 
 document.getElementById("piLoginBtn")
 .addEventListener("click", async function () {
@@ -66,18 +62,16 @@ document.getElementById("piLoginBtn")
   const status = document.getElementById("status");
 
   button.disabled = true;
-  status.textContent = "सुरक्षित Login तैयार हो रहा है...";
+  status.textContent = "सुरक्षा State बनाई जा रही है...";
 
   try {
     if (!window.Pi) {
-      throw new Error(
-        "Pi SDK लोड नहीं हुआ। Pi Browser में खोलें।"
-      );
+      throw new Error("Pi SDK लोड नहीं हुआ। Pi Browser में खोलें।");
     }
 
     await window.Pi.init({ version: "2.0" });
 
-    const response = await fetch(
+    const stateResponse = await fetch(
       SUPABASE_URL + "/functions/v1/pi-state",
       {
         method: "POST",
@@ -86,43 +80,34 @@ document.getElementById("piLoginBtn")
           "apikey": SUPABASE_KEY,
           "Authorization": "Bearer " + SUPABASE_KEY
         },
-        body: JSON.stringify({
-          action: "create"
-        })
+        body: JSON.stringify({ action: "create" })
       }
     );
 
-    const result = await response.json();
+    const stateResult = await stateResponse.json();
 
-    if (
-      !response.ok ||
-      !result.success ||
-      typeof result.state !== "string" ||
-      !/^[a-f0-9]{64}$/.test(result.state)
-    ) {
+    if (!stateResponse.ok ||
+        !stateResult.success ||
+        !stateResult.state) {
       throw new Error(
-        result.error || "सुरक्षित State नहीं बन सकी।"
+        stateResult.error || "सुरक्षा State नहीं बन पाई।"
       );
     }
 
-    status.textContent =
-      "सुरक्षा तैयार! अब Pi Login खोल रहे हैं...";
+    status.textContent = "Pi Login शुरू हो रहा है...";
 
     window.Pi.signIn({
       clientId: PI_CLIENT_ID,
       redirectUri: PI_REDIRECT_URI,
       scopes: ["username"],
-      state: result.state
+      state: stateResult.state
     });
 
   } catch (error) {
-    status.textContent =
-      "Login Error: " + error.message;
-
+    status.textContent = "Login Error: " + error.message;
     button.disabled = false;
   }
 });
 </script>
-
 </body>
 </html>
